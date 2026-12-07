@@ -310,13 +310,17 @@ function setupScrollAnimations() {
     });
   }
 
-  // Pinned stacked-cover 5-act journey on desktop
+  // Pinned stacked-cover 5-act journey on desktop with reading dwell pause per card
   const mm = gsap.matchMedia();
   mm.add('(min-width: 768px) and (prefers-reduced-motion: no-preference)', () => {
     const stage = document.querySelector<HTMLElement>('[data-chapters-stage]');
     const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-chapter-card]'));
 
     if (!stage || cards.length < 2) return;
+
+    const holdDuration = 0.6;
+    const slideDuration = 1;
+    const totalUnits = cards.length * holdDuration + (cards.length - 1) * slideDuration;
 
     cards.forEach((card, index) => {
       gsap.set(card, { yPercent: index === 0 ? 0 : 100 });
@@ -328,16 +332,22 @@ function setupScrollAnimations() {
         pin: true,
         scrub: 0.75,
         invalidateOnRefresh: true,
-        end: () => `+=${Math.round((cards.length - 1) * stage.clientHeight * 1.15)}`,
+        end: () => `+=${Math.round(totalUnits * stage.clientHeight * 0.72)}`,
       },
     });
 
+    // Dwell on Part 01 before Part 02 begins rising
+    tl.to({}, { duration: holdDuration });
+
     for (let i = 1; i < cards.length; i++) {
-      tl.to(cards[i], { yPercent: 0, ease: 'none', duration: 1 }, i - 1);
+      const slideStart = tl.duration();
+      tl.to(cards[i], { yPercent: 0, ease: 'none', duration: slideDuration }, slideStart);
       const prevDim = cards[i - 1].querySelector<HTMLElement>('[data-chapter-dim]');
       if (prevDim) {
-        tl.to(prevDim, { opacity: 0.45, ease: 'none', duration: 1 }, i - 1);
+        tl.to(prevDim, { opacity: 0.45, ease: 'none', duration: slideDuration }, slideStart);
       }
+      // Dwell on the newly revealed chapter before the next transition or unpin
+      tl.to({}, { duration: holdDuration });
     }
   });
 
