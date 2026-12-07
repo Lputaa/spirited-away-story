@@ -1,0 +1,158 @@
+---
+import { Picture } from 'astro:assets';
+import { closingStill, getStoryContent, type Locale } from '../data/story';
+
+interface Props {
+  lang?: Locale;
+}
+
+const { lang = 'id' } = Astro.props;
+const { ui, filmFacts, storyMotifs } = getStoryContent(lang);
+---
+
+<section
+  id="almanac"
+  aria-labelledby="almanac-heading"
+  class="relative bg-vermilion-texture text-paper-white"
+>
+  <div class="mx-auto grid max-w-[1440px] grid-cols-1 lg:grid-cols-2">
+    <!-- Left Column: Film Info & Story Motifs Accordion -->
+    <div class="border-b border-paper-white/25 px-5 py-20 md:px-10 lg:border-r lg:border-b-0 lg:py-24">
+      <p lang="ja" class="inline-block bg-sumi px-2.5 py-1 font-serif text-xs font-bold tracking-[0.26em] text-lantern md:text-sm">
+        {ui.almanac.eyebrow}
+      </p>
+      <h2
+        id="almanac-heading"
+        class="mt-2 font-display text-[clamp(2.4rem,5vw,4.2rem)] leading-[0.94] tracking-tight uppercase"
+      >
+        {ui.almanac.heading}
+      </h2>
+
+      <dl class="mt-8 divide-y divide-paper-white/25 border-y border-paper-white/25">
+        {filmFacts.map((fact) => (
+          <div class="grid grid-cols-1 gap-1 py-3.5 sm:grid-cols-12 sm:gap-4">
+            <dt class="text-xs font-bold tracking-[0.16em] text-paper-white/85 uppercase sm:col-span-4">
+              {fact.label}
+            </dt>
+            <dd class="text-sm font-medium text-paper-white sm:col-span-8">
+              {fact.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+
+      <!-- Exclusive HTML <details> Accordion -->
+      <div class="mt-10">
+        <h3 class="text-xs font-bold tracking-[0.22em] text-paper-white/85 uppercase">
+          {ui.almanac.detailsHeading}
+        </h3>
+        <section aria-label={ui.almanac.detailsAriaLabel} class="mt-4 divide-y divide-paper-white/25 border-y border-paper-white/25">
+          {storyMotifs.map((item, idx) => (
+            <details name="story-motifs" open={idx === 0} class="group py-3.5">
+              <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-2 text-left font-semibold text-paper-white marker:hidden">
+                <span class="flex items-center gap-3">
+                  <span class="bg-sumi px-2 py-0.5 text-[10px] font-bold tracking-[0.18em] text-lantern uppercase">
+                    {item.badge}
+                  </span>
+                  <span class="text-sm md:text-base">{item.title}</span>
+                </span>
+                <span aria-hidden="true" class="font-display text-xl text-paper-white transition-transform group-open:rotate-45">
+                  +
+                </span>
+              </summary>
+              <p class="mt-2.5 pr-6 text-sm leading-relaxed text-paper-white/90">
+                {item.summary}
+              </p>
+            </details>
+          ))}
+        </section>
+      </div>
+    </div>
+
+    <!-- Right Column: Closing Still & Official Studio Ghibli Attribution -->
+    <div class="flex flex-col justify-between px-5 py-20 md:px-10 lg:py-24">
+      <div>
+        <div class="overflow-hidden border-2 border-paper-white bg-sumi shadow-[12px_12px_0_0_#111111]">
+          <Picture
+            src={closingStill}
+            formats={['webp']}
+            widths={[480, 800, 1200]}
+            sizes="(max-width: 1023px) 92vw, 44vw"
+            alt={ui.almanac.closingAlt}
+            width={closingStill.width}
+            height={closingStill.height}
+            loading="lazy"
+            decoding="async"
+            class="aspect-[16/10] w-full object-cover"
+          />
+        </div>
+
+        <div class="mt-8 border border-paper-white/35 bg-sumi/70 p-6">
+          <p class="text-xs font-bold tracking-[0.2em] text-lantern uppercase">
+            {ui.almanac.sourceHeading}
+          </p>
+          <p class="mt-3 text-sm leading-relaxed text-paper-white/95">
+            {ui.almanac.sourceBodyPrefix}{' '}
+            <strong>Studio Ghibli</strong>{' '}
+            {ui.almanac.sourceBodySuffix}
+          </p>
+          <p lang="ja" class="mt-3 font-serif text-base font-bold text-lantern">
+            「常識の範囲でご自由にお使いください」 — © 2001 Studio Ghibli
+          </p>
+          <a
+            href="https://www.ghibli.jp/works/chihiro/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="mt-5 inline-flex min-h-11 items-center gap-2 border border-paper-white bg-paper-white px-4 py-2.5 text-xs font-bold tracking-[0.16em] text-sumi uppercase transition-colors hover:bg-lantern"
+          >
+            <span>{ui.almanac.sourceCta}</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer data-site-footer class="bg-sumi px-5 pt-14 pb-24 text-washi md:px-10">
+  <div class="mx-auto flex max-w-[1440px] flex-col justify-between gap-8 md:flex-row md:items-end">
+    <div>
+      <p class="font-display text-3xl tracking-wider text-paper-white">{ui.footer.title}</p>
+      <p class="mt-2 max-w-xl text-xs leading-relaxed text-washi/70">
+        {ui.footer.disclaimer}
+      </p>
+      <p class="mt-4 text-xs tracking-[0.14em] text-washi/80">
+        Develop by <span class="font-bold text-lantern">laputaa</span>
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-6">
+      <nav aria-label={ui.footer.navAriaLabel} class="flex flex-wrap gap-x-5 gap-y-2 text-xs font-bold tracking-[0.18em] uppercase">
+        {ui.footer.navLinks.map((link) => (
+          <a href={link.href} class="inline-flex min-h-11 items-center py-2 hover:text-lantern md:min-h-9 md:py-1">{link.label}</a>
+        ))}
+      </nav>
+
+      <nav aria-label={ui.langSwitchLabel} class="flex items-center border border-washi/30 text-xs font-bold tracking-[0.18em] uppercase">
+        <a
+          href="/"
+          aria-current={lang === 'id' ? 'page' : undefined}
+          class={`inline-flex min-h-11 items-center px-3.5 py-2 transition-colors md:min-h-9 md:py-1 ${
+            lang === 'id' ? 'bg-lantern text-sumi' : 'text-washi hover:text-lantern'
+          }`}
+        >
+          ID
+        </a>
+        <a
+          href="/en/"
+          aria-current={lang === 'en' ? 'page' : undefined}
+          class={`inline-flex min-h-11 items-center border-l border-washi/30 px-3.5 py-2 transition-colors md:min-h-9 md:py-1 ${
+            lang === 'en' ? 'bg-lantern text-sumi' : 'text-washi hover:text-lantern'
+          }`}
+        >
+          EN
+        </a>
+      </nav>
+    </div>
+  </div>
+</footer>

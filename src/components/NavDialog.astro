@@ -1,0 +1,88 @@
+---
+import { getStoryContent, type Locale } from '../data/story';
+
+interface Props {
+  lang?: Locale;
+}
+
+const { lang = 'id' } = Astro.props;
+const { ui } = getStoryContent(lang);
+---
+
+<dialog
+  id="nav-dialog"
+  class="editorial-dialog w-[min(92vw,760px)]"
+  closedby="any"
+  aria-labelledby="nav-dialog-title"
+>
+  <div class="border-2 border-sumi bg-washi-texture p-6 text-sumi shadow-2xl md:p-10">
+    <div class="flex flex-wrap items-start justify-between gap-4 border-b-2 border-sumi pb-5">
+      <div>
+        <p lang="ja" class="font-serif text-xs font-bold tracking-[0.25em] text-vermilion">
+          {ui.navDialog.eyebrow}
+        </p>
+        <h1 id="nav-dialog-title" class="mt-1 font-display text-3xl tracking-tight uppercase md:text-5xl">
+          {ui.navDialog.heading}
+        </h1>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <nav aria-label={ui.langSwitchLabel} class="flex items-center border-2 border-sumi bg-sumi text-xs font-bold tracking-[0.16em] uppercase">
+          <a
+            href="/"
+            aria-current={lang === 'id' ? 'page' : undefined}
+            class={`inline-flex min-h-11 items-center px-3.5 py-2 transition-colors ${
+              lang === 'id' ? 'bg-lantern text-sumi' : 'text-paper-white hover:bg-vermilion'
+            }`}
+          >
+            ID
+          </a>
+          <a
+            href="/en/"
+            aria-current={lang === 'en' ? 'page' : undefined}
+            class={`inline-flex min-h-11 items-center border-l border-paper-white/25 px-3.5 py-2 transition-colors ${
+              lang === 'en' ? 'bg-lantern text-sumi' : 'text-paper-white hover:bg-vermilion'
+            }`}
+          >
+            EN
+          </a>
+        </nav>
+
+        <form method="dialog">
+          <button
+            type="submit"
+            value="close"
+            autofocus
+            class="inline-flex min-h-11 cursor-pointer items-center border-2 border-sumi bg-sumi px-4 py-2 text-xs font-bold tracking-[0.2em] text-paper-white uppercase transition-colors hover:bg-vermilion"
+          >
+            {ui.navDialog.closeLabel}
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <nav aria-label={ui.navDialog.listAriaLabel} class="mt-6">
+      <ul class="divide-y divide-sumi/20">
+        {ui.navDialog.items.map((item) => (
+          <li>
+            <a
+              href={item.href}
+              data-nav-dialog-link
+              class="group flex min-h-12 items-center justify-between gap-4 py-3.5 transition-colors hover:text-vermilion"
+            >
+              <span class="flex items-baseline gap-4">
+                <span class="font-display text-2xl text-vermilion">{item.num}</span>
+                <span class="font-display text-xl tracking-wide uppercase md:text-2xl">
+                  {item.label}
+                </span>
+              </span>
+              <span lang="ja" class="font-serif text-sm font-bold text-sumi/65 group-hover:text-vermilion">
+                {item.kanji} →
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </div>
+</dialog>

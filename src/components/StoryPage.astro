@@ -1,0 +1,41 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import OpeningLoader from './OpeningLoader.astro';
+import HeroStage from './HeroStage.astro';
+import BrushConcept from './BrushConcept.astro';
+import StoryChapters from './StoryChapters.astro';
+import CharacterShowcase from './CharacterShowcase.astro';
+import SceneCarousel from './SceneCarousel.astro';
+import ArchiveFooter from './ArchiveFooter.astro';
+import QuickNav from './QuickNav.astro';
+import NavDialog from './NavDialog.astro';
+import SceneLightbox from './SceneLightbox.astro';
+import { getStoryContent, type Locale } from '../data/story';
+
+interface Props {
+  lang?: Locale;
+}
+
+const { lang = 'id' } = Astro.props;
+const { meta } = getStoryContent(lang);
+---
+
+<BaseLayout
+  lang={lang}
+  title={meta.title}
+  description={meta.description}
+  ogLocale={meta.ogLocale}
+>
+  <OpeningLoader />
+  <main>
+    <HeroStage lang={lang} />
+    <BrushConcept lang={lang} />
+    <StoryChapters lang={lang} />
+    <CharacterShowcase lang={lang} />
+    <SceneCarousel lang={lang} />
+    <ArchiveFooter lang={lang} />
+  </main>
+  <QuickNav lang={lang} />
+  <NavDialog lang={lang} />
+  <SceneLightbox lang={lang} />
+</BaseLayout>

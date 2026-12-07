@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect width="64" height="64" rx="8" fill="#e84418"/>
+  <rect x="5" y="5" width="54" height="54" rx="5" fill="none" stroke="#f7f4ec" stroke-width="2.5"/>
+  <text x="32" y="45" text-anchor="middle" font-family="'Noto Sans JP', serif" font-weight="900" font-size="36" fill="#f7f4ec">油</text>
+</svg>

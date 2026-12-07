@@ -1,0 +1,117 @@
+---
+import { Picture } from 'astro:assets';
+import { getStoryContent, type Locale } from '../data/story';
+
+interface Props {
+  lang?: Locale;
+}
+
+const { lang = 'id' } = Astro.props;
+const { ui, storyActs } = getStoryContent(lang);
+---
+
+<section
+  id="chapters"
+  data-chapters
+  aria-labelledby="chapters-heading"
+  class="relative bg-sumi text-paper-white"
+>
+  <!-- Top Torn Paper Transition from Washi to Theater Stage -->
+  <div
+    aria-hidden="true"
+    class="paper-tear-mask-top pointer-events-none absolute inset-x-0 -top-9 z-30 h-10 bg-sumi md:-top-13 md:h-14"
+  ></div>
+
+  <div data-chapters-stage class="chapters-stack-stage relative overflow-x-clip">
+    <h2 id="chapters-heading" class="sr-only">{ui.chapters.heading}</h2>
+
+    <!-- Widescreen Cinema Viewport -->
+    <div class="chapters-stack-viewport relative pb-10">
+      <div
+        data-chapters-track
+        class="chapters-stack-track grid grid-cols-1"
+      >
+        {storyActs.map((act, index) => (
+          <article
+            data-chapter-card
+            data-chapter-index={index}
+            style={`z-index: ${index + 1};`}
+            class={`chapters-stack-card relative overflow-hidden bg-sumi md:min-h-[75svh] ${
+              index > 0
+                ? 'border-t-2 border-vermilion/90 shadow-[0_-18px_48px_rgba(0,0,0,0.65)]'
+                : ''
+            }`}
+          >
+            <!-- Mobile 16:9 Uncropped Cinema Frame / Desktop Full-Bleed Widescreen Stage -->
+            <div class="relative aspect-[16/9] w-full overflow-hidden bg-sumi md:absolute md:inset-0 md:aspect-auto md:h-full">
+              <Picture
+                src={act.image}
+                formats={['webp']}
+                widths={[768, 1280, 1920]}
+                sizes="100vw"
+                alt={act.alt}
+                width={act.image.width}
+                height={act.image.height}
+                loading="lazy"
+                decoding="async"
+                pictureAttributes={{ class: 'block size-full' }}
+                class={`size-full object-cover ${act.objectPosition}`}
+              />
+
+              <!-- Subtle Bottom-Left Readability Scrim (Desktop) -->
+              <div
+                aria-hidden="true"
+                class="pointer-events-none absolute inset-0 hidden bg-gradient-to-tr from-sumi/88 via-sumi/25 to-transparent md:block"
+              ></div>
+            </div>
+
+            <!-- Giant Kanji Watermark (Desktop top-right negative space) -->
+            <span
+              lang="ja"
+              aria-hidden="true"
+              class="pointer-events-none absolute top-6 right-10 hidden font-serif text-[10rem] leading-none font-bold text-paper-white/15 select-none md:block"
+            >
+              {act.kanji}
+            </span>
+
+            <!-- Compact Narrative Overlay -->
+            <div class="relative z-10 bg-sumi px-5 py-6 md:absolute md:bottom-20 md:left-10 md:max-w-lg md:border-l-4 md:border-lantern md:bg-sumi/75 md:p-5 md:backdrop-blur-md">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <span class="bg-lantern px-2 py-0.5 font-display text-base leading-tight tracking-wider text-sumi">
+                  {ui.chapters.partPrefix} {act.number}
+                </span>
+                <span class="text-[11px] font-bold tracking-[0.16em] text-paper-white/85 uppercase">
+                  {act.subtitle}
+                </span>
+              </div>
+
+              <h3 class="mt-2.5 font-display text-3xl leading-none tracking-tight text-paper-white uppercase md:text-4xl">
+                {act.title}
+              </h3>
+
+              <p class="mt-2.5 text-sm leading-relaxed text-paper-white/90">
+                {act.body}
+              </p>
+
+              <blockquote class="mt-3 border-l-2 border-lantern pl-3 font-serif text-xs italic text-lantern md:text-sm">
+                {act.quote}
+              </blockquote>
+            </div>
+
+            <div
+              data-chapter-dim
+              aria-hidden="true"
+              class="pointer-events-none absolute inset-0 z-20 hidden bg-sumi opacity-0 md:block"
+            ></div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Torn Paper Transition back to Washi -->
+  <div
+    aria-hidden="true"
+    class="paper-tear-mask-top pointer-events-none absolute inset-x-0 -bottom-1 z-30 h-10 bg-washi-texture md:h-14"
+  ></div>
+</section>

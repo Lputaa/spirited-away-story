@@ -1,0 +1,298 @@
+@import "tailwindcss";
+
+@theme {
+  --color-washi: #e0dbce;
+  --color-vermilion: #e84418;
+  --color-sumi: #111111;
+  --color-paper-white: #f7f4ec;
+  --color-lantern: #f2c549;
+  --color-sea: #5ebfd7;
+
+  --font-display: "Anton", "Noto Sans JP", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Noto Sans JP", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: "Shippori Mincho", "Noto Serif JP", Georgia, serif;
+
+  --animate-marquee: marquee 28s linear infinite;
+  --animate-mv-photo-zoom: mv-photo-zoom 22s ease-in-out infinite alternate;
+}
+
+@layer base {
+  :root {
+    --space-side: clamp(1rem, 3vw, 2.5rem);
+  }
+
+  html {
+    background-color: var(--color-washi);
+    color: var(--color-sumi);
+    font-family: var(--font-sans);
+    scroll-behavior: auto;
+    scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p,
+  li {
+    text-wrap: pretty;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100svh;
+    background-color: var(--color-washi);
+    color: var(--color-sumi);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2.5px solid var(--color-lantern);
+    outline-offset: 3px;
+  }
+}
+
+@keyframes marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes mv-photo-zoom {
+  0% {
+    transform: scale(1.02) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.1) translate3d(-1.2%, -0.8%, 0);
+  }
+}
+
+@layer components {
+  .bg-washi-texture {
+    background-color: var(--color-washi);
+    background-image: url("/textures/washi-pattern.svg");
+    background-repeat: repeat;
+    background-size: 480px 480px;
+  }
+
+  .bg-vermilion-texture {
+    background-color: var(--color-vermilion);
+    background-image: url("/textures/vermilion-grain.svg");
+    background-repeat: repeat;
+    background-size: 480px 480px;
+  }
+}
+
+.paper-tear-mask-top {
+  -webkit-mask-image: url("/textures/paper-tear-edge.svg");
+  mask-image: url("/textures/paper-tear-edge.svg");
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+.paper-tear-mask-bottom {
+  -webkit-mask-image: url("/textures/paper-tear-edge.svg");
+  mask-image: url("/textures/paper-tear-edge.svg");
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  transform: scaleY(-1);
+}
+
+/* Polygonal hero & editorial frame cuts (modeled after gran-burger.com) */
+.clip-hero-left {
+  clip-path: polygon(0% 96%, 0% 0%, 100% 0%, 82% 100%);
+}
+@media (min-width: 768px) {
+  .clip-hero-left {
+    clip-path: polygon(0 0, 100% 0, 74% 100%, 0 100%);
+  }
+}
+
+.clip-hero-center {
+  clip-path: polygon(0% 100%, 0% 0%, 100% 8%, 100% 100%);
+}
+@media (min-width: 768px) {
+  .clip-hero-center {
+    clip-path: polygon(18% 0, 86% 0, 100% 100%, 0 100%);
+  }
+}
+
+.clip-hero-right {
+  clip-path: polygon(14% 0%, 100% 0%, 100% 100%, 0% 92%);
+}
+@media (min-width: 768px) {
+  .clip-hero-right {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 22% 100%);
+  }
+}
+
+.clip-panel-slant-a {
+  clip-path: polygon(0 4%, 100% 0, 96% 97%, 2% 100%);
+}
+
+.clip-panel-slant-b {
+  clip-path: polygon(3% 0, 98% 3%, 100% 96%, 0 100%);
+}
+
+.clip-panel-slant-c {
+  clip-path: polygon(0 0, 100% 5%, 97% 100%, 4% 96%);
+}
+
+/* Marquee & photo zoom opt-in for reduced-motion accessibility */
+.marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .marquee-track {
+    animation: var(--animate-marquee);
+  }
+  .mv-photo-zoom {
+    animation: var(--animate-mv-photo-zoom);
+  }
+}
+
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .chapters-stack-card {
+    position: sticky;
+    top: 0;
+  }
+}
+
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  html[data-js] .chapters-stack-stage {
+    display: flex;
+    flex-direction: column;
+    height: 100svh;
+    min-height: 100svh;
+    overflow: hidden;
+  }
+
+  html[data-js] .chapters-stack-viewport {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow: hidden;
+    padding-bottom: 0;
+  }
+
+  html[data-js] .chapters-stack-track {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  html[data-js] .chapters-stack-card {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    will-change: transform;
+  }
+}
+
+[data-marquee-wrap]:hover .marquee-track,
+[data-marquee-wrap]:focus-within .marquee-track {
+  animation-play-state: paused;
+}
+
+/* Native <dialog> styling per Modern Web Guidance */
+dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  border: 0;
+  padding: 0;
+  max-width: min(92vw, 1120px);
+  max-height: 92svh;
+  background: transparent;
+  color: inherit;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(17, 17, 17, 0.8);
+  backdrop-filter: blur(5px);
+}
+
+/* Discrete top-layer entry/exit animation (unscoped top-level rules) */
+dialog.editorial-dialog {
+  opacity: 0;
+  transform: translateY(16px) scale(0.98);
+  transition:
+    opacity 0.28s ease-out,
+    transform 0.28s ease-out,
+    display 0.28s,
+    overlay 0.28s;
+  transition-behavior: allow-discrete;
+}
+
+dialog.editorial-dialog[open] {
+  display: grid;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+dialog.editorial-dialog::backdrop {
+  opacity: 0;
+  transition:
+    opacity 0.28s ease-out,
+    display 0.28s,
+    overlay 0.28s;
+  transition-behavior: allow-discrete;
+}
+
+dialog.editorial-dialog[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  dialog.editorial-dialog[open] {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+  dialog.editorial-dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* Ensure opening timeout & reduced-motion never leave elements hidden */
+html[data-opening-timeout] [data-opening-loader] {
+  display: none !important;
+}
+
+html[data-opening-timeout] [data-mv-card],
+html[data-opening-timeout] [data-mv-copy],
+html[data-opening-timeout] [data-reveal] {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-opening-loader] {
+    display: none !important;
+  }
+  [data-mv-card],
+  [data-mv-copy],
+  [data-reveal],
+  [data-chapter-card] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  dialog.editorial-dialog,
+  dialog.editorial-dialog::backdrop {
+    transition: none;
+  }
+}

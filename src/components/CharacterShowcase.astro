@@ -1,0 +1,134 @@
+---
+import { Picture, getImage } from 'astro:assets';
+import { getStoryContent, type Locale } from '../data/story';
+
+interface Props {
+  lang?: Locale;
+}
+
+const { lang = 'id' } = Astro.props;
+const { ui, characters } = getStoryContent(lang);
+
+const characterItems = await Promise.all(
+  characters.map(async (char) => {
+    const lightboxImg = await getImage({
+      src: char.image,
+      format: 'webp',
+      width: 1400,
+    });
+    return { ...char, lightboxSrc: lightboxImg.src };
+  })
+);
+---
+
+<section
+  id="characters"
+  aria-labelledby="characters-heading"
+  class="relative bg-washi-texture py-24 text-sumi md:py-36"
+>
+  <div class="mx-auto max-w-[1440px] px-5 md:px-10">
+    <!-- Asymmetric Section Header -->
+    <div class="grid grid-cols-1 items-end gap-6 border-b-2 border-sumi pb-8 md:grid-cols-12">
+      <div class="md:col-span-7">
+        <p lang="ja" class="font-serif text-sm font-bold tracking-[0.26em] text-vermilion">
+          {ui.characters.eyebrow}
+        </p>
+        <h2
+          id="characters-heading"
+          data-reveal
+          class="mt-2 font-display text-[clamp(2.6rem,6vw,5.4rem)] leading-[0.9] tracking-tight uppercase"
+        >
+          {ui.characters.heading}
+        </h2>
+      </div>
+      <div class="md:col-span-5">
+        <p class="text-sm leading-relaxed text-sumi/80 md:text-base">
+          {ui.characters.intro}
+        </p>
+      </div>
+    </div>
+
+    <!-- Staggered Editorial Grid -->
+    <div class="mt-16 space-y-20 md:space-y-28">
+      {characterItems.map((char) => {
+        const isRight = char.layoutVariant === 'right';
+        const isCenter = char.layoutVariant === 'center';
+
+        const imageCol = isCenter
+          ? 'md:col-span-7 md:col-start-2'
+          : isRight
+            ? 'md:col-span-6 md:order-2'
+            : 'md:col-span-6';
+
+        const copyCol = isCenter
+          ? 'md:col-span-4'
+          : isRight
+            ? 'md:col-span-5 md:col-start-1 md:order-1'
+            : 'md:col-span-5 md:col-start-8';
+
+        return (
+          <article class="grid grid-cols-1 items-center gap-8 md:grid-cols-12 md:gap-10">
+            <div data-parallax class={imageCol}>
+              <!-- Unclipped focusable button wrapper so focus outline is never clipped -->
+              <button
+                type="button"
+                data-open-lightbox
+                data-lightbox-src={char.lightboxSrc}
+                data-lightbox-alt={char.alt}
+                data-lightbox-title={char.name}
+                data-lightbox-kanji={char.kanji}
+                data-lightbox-tag={`${ui.characters.tagPrefix} ${char.number}`}
+                data-lightbox-caption={char.loreNote}
+                class="group block w-full cursor-pointer text-left"
+              >
+                <div class={`overflow-hidden border-2 border-sumi bg-sumi shadow-[10px_10px_0_0_#e84418] transition-transform duration-300 group-hover:-translate-y-1 ${char.clipClass}`}>
+                  <Picture
+                    src={char.image}
+                    formats={['webp']}
+                    widths={[480, 800, 1200]}
+                    sizes="(max-width: 767px) 92vw, 48vw"
+                    alt={char.alt}
+                    width={char.image.width}
+                    height={char.image.height}
+                    loading="lazy"
+                    decoding="async"
+                    class="aspect-[16/10] w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                </div>
+                <span class="mt-3 inline-flex min-h-10 items-center gap-2 border border-sumi/30 bg-paper-white/90 px-3.5 py-2 text-xs font-bold tracking-[0.18em] text-sumi uppercase shadow-[3px_3px_0_0_#111111] transition-colors group-hover:border-vermilion group-hover:bg-vermilion group-hover:text-paper-white">
+                  <span>{ui.characters.openLabel}</span>
+                  <span aria-hidden="true" class="transition-transform group-hover:translate-x-1">→</span>
+                </span>
+              </button>
+            </div>
+
+            <div data-reveal class={copyCol}>
+              <div class="flex items-baseline gap-3">
+                <span class="font-display text-4xl text-vermilion">{char.number}</span>
+                <span lang="ja" class="font-serif text-base font-bold tracking-[0.2em] text-sumi/75">
+                  {char.kanji}
+                </span>
+              </div>
+
+              <h3 class="mt-2 font-display text-4xl leading-none tracking-tight text-sumi uppercase md:text-5xl">
+                {char.name}
+              </h3>
+
+              <p class="mt-2 inline-block bg-sumi px-2.5 py-1 text-[11px] font-bold tracking-[0.18em] text-lantern uppercase">
+                {char.role}
+              </p>
+
+              <p class="mt-5 text-base leading-relaxed text-sumi/85">
+                {char.description}
+              </p>
+
+              <p class="mt-4 border-l-2 border-vermilion pl-4 text-sm leading-relaxed text-sumi/75 italic">
+                {char.loreNote}
+              </p>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  </div>
+</section>

@@ -1,0 +1,164 @@
+---
+import { Picture } from 'astro:assets';
+import { getStoryContent, type Locale } from '../data/story';
+
+interface Props {
+  lang?: Locale;
+}
+
+const { lang = 'id' } = Astro.props;
+const { ui, heroPanels } = getStoryContent(lang);
+---
+
+<section
+  id="top"
+  data-opening
+  aria-busy="true"
+  class="relative isolate flex min-h-svh flex-col justify-between overflow-hidden bg-washi-texture"
+>
+  <!-- Top-Right Language Switcher -->
+  <nav
+    aria-label={ui.langSwitchLabel}
+    data-lang-switcher
+    class="absolute top-4 right-4 z-30 flex items-center border-2 border-sumi bg-sumi shadow-[4px_4px_0_0_#e84418] md:top-6 md:right-8"
+  >
+    <a
+      href="/"
+      aria-current={lang === 'id' ? 'page' : undefined}
+      class={`inline-flex min-h-11 items-center px-3.5 py-2 text-xs font-bold tracking-[0.18em] uppercase transition-colors md:min-h-9 md:py-1.5 ${
+        lang === 'id'
+          ? 'bg-lantern text-sumi'
+          : 'bg-sumi text-paper-white hover:bg-vermilion'
+      }`}
+    >
+      ID
+    </a>
+    <a
+      href="/en/"
+      aria-current={lang === 'en' ? 'page' : undefined}
+      class={`inline-flex min-h-11 items-center border-l border-paper-white/25 px-3.5 py-2 text-xs font-bold tracking-[0.18em] uppercase transition-colors md:min-h-9 md:py-1.5 ${
+        lang === 'en'
+          ? 'bg-lantern text-sumi'
+          : 'bg-sumi text-paper-white hover:bg-vermilion'
+      }`}
+    >
+      EN
+    </a>
+  </nav>
+
+  <!-- 3-Panel Polygonal Collage Stage (Cursor-Driven Image Slide) -->
+  <div
+    data-mv-stage
+    data-mv-scene-count={heroPanels[0]?.frames.length ?? 0}
+    class="relative mx-auto grid h-[calc(100svh-3.5rem)] w-full max-w-[1680px] touch-pan-y grid-cols-1 gap-2 px-3 pt-3 pb-16 md:grid-cols-12 md:gap-3 md:px-6 md:pt-5 md:pb-20"
+  >
+    {heroPanels.map((panel, idx) => {
+      const colSpan =
+        idx === 0
+          ? 'md:col-span-4'
+          : idx === 1
+            ? 'md:col-span-5'
+            : 'md:col-span-3 hidden md:block';
+
+      return (
+        <div
+          data-mv-card-bounds
+          class={`relative h-full min-h-[28vh] md:min-h-0 ${colSpan}`}
+        >
+          <div
+            data-mv-card
+            class={`relative size-full overflow-hidden bg-sumi shadow-xl ${panel.clipClass}`}
+          >
+            <div
+              data-mv-track
+              data-mv-panel-index={idx}
+              class="flex h-full will-change-transform"
+              style={`width: ${panel.frames.length * 100}%`}
+            >
+              {panel.frames.map((frame, frameIdx) => (
+                <div
+                  class="relative h-full shrink-0 overflow-hidden"
+                  style={`width: ${100 / panel.frames.length}%`}
+                >
+                  <Picture
+                    src={frame.image}
+                    formats={['webp']}
+                    widths={[480, 768, 1200]}
+                    sizes={idx === 1 ? '(max-width: 767px) 94vw, 42vw' : '(max-width: 767px) 94vw, 32vw'}
+                    alt={frame.alt}
+                    width={frame.image.width}
+                    height={frame.image.height}
+                    loading="eager"
+                    decoding="async"
+                    fetchpriority={panel.isLcp && frameIdx === 0 ? 'high' : frameIdx > 0 ? 'low' : undefined}
+                    pictureAttributes={{ class: 'block size-full' }}
+                    class="mv-photo-zoom size-full object-cover"
+                  />
+                </div>
+              ))}
+            </div>
+
+            <div
+              aria-hidden="true"
+              class="pointer-events-none absolute inset-0 bg-gradient-to-t from-sumi/75 via-sumi/15 to-transparent"
+            ></div>
+          </div>
+        </div>
+      );
+    })}
+
+    <!-- Monumental Title Overlay -->
+    <div
+      data-mv-copy
+      class="pointer-events-none absolute inset-x-0 bottom-8 z-20 mx-auto flex max-w-6xl flex-col items-start px-5 md:bottom-14 md:px-10"
+    >
+      <div class="pointer-events-auto inline-flex items-center gap-3 border border-sumi bg-paper-white/95 px-3.5 py-1.5 shadow-md">
+        <span class="size-2.5 rounded-full bg-vermilion" aria-hidden="true"></span>
+        <span class="text-[11px] font-bold tracking-[0.22em] text-sumi uppercase">
+          {ui.hero.badge}
+        </span>
+      </div>
+
+      <h1 class="mt-3 font-display text-[clamp(3.25rem,11vw,9.5rem)] leading-[0.86] tracking-tight text-paper-white drop-shadow-[0_6px_24px_rgba(17,17,17,0.85)]">
+        SPIRITED AWAY
+        <span
+          lang="ja"
+          class="mt-2 block font-serif text-[clamp(1.25rem,3vw,2.4rem)] font-bold tracking-[0.18em] text-lantern"
+        >
+          千と千尋の神隠し
+        </span>
+      </h1>
+
+      <div class="pointer-events-auto mt-4 flex flex-wrap items-center gap-3">
+        <a
+          href="#concept"
+          class="inline-flex min-h-11 items-center gap-2.5 bg-vermilion px-5 py-3 text-xs font-bold tracking-[0.2em] text-paper-white uppercase shadow-lg transition-colors hover:bg-sumi"
+        >
+          <span>{ui.hero.primaryCta}</span>
+          <span aria-hidden="true">↓</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Kinetic Ticker Strip (Pauses on Hover) -->
+  <div
+    data-marquee-wrap
+    class="relative z-30 flex items-center border-y-2 border-sumi bg-sumi text-washi"
+  >
+    <div class="min-w-0 flex-1 overflow-hidden py-2.5">
+      <div data-marquee-track class="marquee-track">
+        {[0, 1].map((dup) => (
+          <div class="flex shrink-0 items-center gap-8 pr-8" aria-hidden={dup === 1 ? 'true' : undefined}>
+            {ui.hero.tickerItems.map((item) => (
+              <span class="flex items-center gap-4 text-xs font-bold tracking-[0.24em] whitespace-nowrap uppercase">
+                <span class="text-lantern" aria-hidden="true">✦</span>
+                <span>{item}</span>
+              </span>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+</section>
