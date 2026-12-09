@@ -22,18 +22,32 @@ const { lang = 'id' } = Astro.props;
 const { meta, heroPanels } = getStoryContent(lang);
 const canonicalPath = lang === 'en' ? '/en/' : '/';
 
-const [lcp560, lcp720] = await Promise.all([
+const [lcpMobilePortrait, lcpDesktop960, lcpDesktop1280, lcpDesktop1600] = await Promise.all([
   getImage({
     src: heroPanels[1].frames[0].image,
     format: 'webp',
-    width: 560,
-    quality: 56,
+    width: 680,
+    height: 1038,
+    fit: 'cover',
+    quality: 80,
   }),
   getImage({
     src: heroPanels[1].frames[0].image,
     format: 'webp',
-    width: 720,
-    quality: 56,
+    width: 960,
+    quality: 76,
+  }),
+  getImage({
+    src: heroPanels[1].frames[0].image,
+    format: 'webp',
+    width: 1280,
+    quality: 76,
+  }),
+  getImage({
+    src: heroPanels[1].frames[0].image,
+    format: 'webp',
+    width: 1600,
+    quality: 76,
   }),
 ]);
 ---
@@ -46,9 +60,10 @@ const [lcp560, lcp720] = await Promise.all([
   canonicalPath={canonicalPath}
   alternateIdPath="/"
   alternateEnPath="/en/"
-  preloadImage={lcp560.src}
-  preloadImageSrcSet={`${lcp560.src} 560w, ${lcp720.src} 720w`}
-  preloadImageSizes="(max-width: 767px) 68vw, 42vw"
+  preloadMobileImage={lcpMobilePortrait.src}
+  preloadImage={lcpDesktop1280.src}
+  preloadImageSrcSet={`${lcpDesktop960.src} 960w, ${lcpDesktop1280.src} 1280w, ${lcpDesktop1600.src} 1600w`}
+  preloadImageSizes="(max-width: 767px) 100vw, 75vw"
 >
   <SiteHeader lang={lang} pageKind="story" idHref="/" enHref="/en/" />
   <main id="main" tabindex="-1">

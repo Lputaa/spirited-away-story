@@ -9,6 +9,15 @@ interface Props {
 const { lang = 'id' } = Astro.props;
 const { ui, heroPanels } = getStoryContent(lang);
 
+const mobileHeroPortrait = await getImage({
+  src: heroPanels[1].frames[0].image,
+  format: 'webp',
+  width: 680,
+  height: 1038,
+  fit: 'cover',
+  quality: 80,
+});
+
 const resolvedPanels = await Promise.all(
   heroPanels.map(async (panel) => {
     const deferred = await Promise.all(
@@ -16,8 +25,8 @@ const resolvedPanels = await Promise.all(
         const opt = await getImage({
           src: frame.image,
           format: 'webp',
-          width: 720,
-          quality: 66,
+          width: 1280,
+          quality: 74,
         });
         return {
           src: opt.src,
@@ -74,20 +83,46 @@ const resolvedPanels = await Promise.all(
                 class="relative h-full shrink-0 overflow-hidden"
                 style={`width: ${100 / panel.frames.length}%`}
               >
-                <Image
-                  src={panel.firstFrame.image}
-                  format="webp"
-                  widths={[380, 560, 720]}
-                  quality={56}
-                  sizes={idx === 1 ? '(max-width: 767px) 68vw, 42vw' : '32vw'}
-                  alt={panel.firstFrame.alt}
-                  width={panel.firstFrame.image.width}
-                  height={panel.firstFrame.image.height}
-                  loading={idx === 1 ? 'eager' : 'lazy'}
-                  decoding={idx === 1 ? 'sync' : 'async'}
-                  fetchpriority={idx === 1 ? 'high' : 'low'}
-                  class="size-full object-cover"
-                />
+                {idx === 1 ? (
+                  <picture class="block size-full">
+                    <source
+                      media="(max-width: 767px)"
+                      srcset={mobileHeroPortrait.src}
+                      type="image/webp"
+                      width={mobileHeroPortrait.attributes.width}
+                      height={mobileHeroPortrait.attributes.height}
+                    />
+                    <Image
+                      src={panel.firstFrame.image}
+                      format="webp"
+                      widths={[960, 1280, 1600]}
+                      quality={76}
+                      sizes="(max-width: 767px) 100vw, 75vw"
+                      alt={panel.firstFrame.alt}
+                      width={panel.firstFrame.image.width}
+                      height={panel.firstFrame.image.height}
+                      loading="eager"
+                      decoding="sync"
+                      fetchpriority="high"
+                      class="size-full object-cover"
+                    />
+                  </picture>
+                ) : (
+                  <Image
+                    src={panel.firstFrame.image}
+                    format="webp"
+                    widths={[960, 1280]}
+                    quality={72}
+                    sizes="65vw"
+                    alt={panel.firstFrame.alt}
+                    width={panel.firstFrame.image.width}
+                    height={panel.firstFrame.image.height}
+                    loading="lazy"
+                    decoding="async"
+                    fetchpriority="low"
+                    class="size-full object-cover"
+                  />
+                )}
               </div>
 
               {panel.deferredFrames.map((d) => (

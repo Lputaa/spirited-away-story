@@ -15,6 +15,7 @@ interface Props {
   preloadImage?: string;
   preloadImageSrcSet?: string;
   preloadImageSizes?: string;
+  preloadMobileImage?: string;
 }
 
 const {
@@ -29,6 +30,7 @@ const {
   preloadImage,
   preloadImageSrcSet,
   preloadImageSizes,
+  preloadMobileImage,
 } = Astro.props;
 
 const { ui } = getStoryContent(lang);
@@ -93,6 +95,16 @@ const jsonLd = {
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageUrl} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {preloadMobileImage && (
+      <link
+        rel="preload"
+        href={preloadMobileImage}
+        as="image"
+        type="image/webp"
+        media="(max-width: 767px)"
+        fetchpriority="high"
+      />
+    )}
     {preloadImage && (
       <link
         rel="preload"
@@ -101,6 +113,7 @@ const jsonLd = {
         type="image/webp"
         imagesrcset={preloadImageSrcSet}
         imagesizes={preloadImageSizes}
+        media={preloadMobileImage ? '(min-width: 768px)' : undefined}
         fetchpriority="high"
       />
     )}
