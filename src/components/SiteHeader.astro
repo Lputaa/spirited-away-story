@@ -1,0 +1,119 @@
+---
+import { getStoryContent, type Locale } from '../data/story';
+
+interface Props {
+  lang?: Locale;
+  pageKind?: 'story' | 'archive' | 'not-found';
+  idHref?: string;
+  enHref?: string;
+}
+
+const {
+  lang = 'id',
+  pageKind = 'story',
+  idHref = '/',
+  enHref = '/en/',
+} = Astro.props;
+
+const { ui } = getStoryContent(lang);
+const isNotFound = pageKind === 'not-found';
+const reloadAttr = isNotFound ? { 'data-astro-reload': '' } : {};
+const initialStage =
+  pageKind === 'archive'
+    ? { kanji: ui.header.archiveBadgeKanji, label: ui.header.archiveBadgeLabel }
+    : ui.header.stages[0];
+---
+
+<header
+  data-site-header
+  data-hidden="false"
+  data-page-kind={pageKind}
+  data-stages={pageKind === 'story' ? JSON.stringify(ui.header.stages) : undefined}
+  class="fixed inset-x-0 top-0 z-40 border-b-2 border-sumi bg-paper-white text-sumi"
+>
+  <div class="mx-auto flex max-w-[1680px] items-center justify-between gap-2 px-3 py-2 md:px-6">
+    <div class="flex min-w-0 items-center gap-2.5 md:gap-4">
+      <a
+        href={ui.header.homeHref}
+        {...reloadAttr}
+        class="btn-ofuda flex min-h-9 items-center gap-2 px-2 py-1 text-sumi [--btn-hover-bg:var(--color-lantern)] [--btn-hover-ink:var(--color-sumi)]"
+      >
+        <span
+          lang="ja"
+          aria-hidden="true"
+          class="inline-flex size-7 shrink-0 items-center justify-center border border-sumi bg-vermilion font-serif text-sm font-bold text-paper-white"
+        >
+          油
+        </span>
+        <span class="font-display text-lg tracking-wide uppercase md:text-xl">
+          {ui.header.brandTitle}
+        </span>
+      </a>
+
+      <div
+        data-spirit-seal
+        class="hidden items-center gap-2 border-l-2 border-sumi/20 pl-3 text-[11px] font-bold tracking-[0.18em] uppercase sm:flex"
+        aria-live="polite"
+      >
+        <span lang="ja" data-seal-kanji class="font-serif text-sm text-vermilion-ink">
+          {initialStage.kanji}
+        </span>
+        <span data-seal-label class="text-sumi/80">
+          {initialStage.label}
+        </span>
+      </div>
+    </div>
+
+    <div class="flex shrink-0 items-center gap-2 md:gap-3">
+      <nav aria-label="Primary navigation" class="hidden items-center gap-2 md:flex">
+        <a
+          href={ui.header.archiveHref}
+          {...reloadAttr}
+          aria-current={pageKind === 'archive' ? 'page' : undefined}
+          class={`btn-ofuda inline-flex min-h-9 items-center border px-3 py-1.5 text-xs font-bold tracking-[0.18em] uppercase [--btn-hover-bg:var(--color-lantern)] [--btn-hover-ink:var(--color-sumi)] ${
+            pageKind === 'archive'
+              ? 'border-vermilion-ink bg-vermilion text-paper-white'
+              : 'border-sumi/25 bg-paper-white text-sumi'
+          }`}
+        >
+          {ui.header.archiveLabel}
+        </a>
+      </nav>
+
+      <nav
+        aria-label={ui.langSwitchLabel}
+        class="flex items-center border-2 border-sumi bg-sumi text-[11px] font-bold tracking-[0.18em] uppercase"
+      >
+        <a
+          href={idHref}
+          {...reloadAttr}
+          aria-current={lang === 'id' ? 'page' : undefined}
+          class={`btn-ofuda inline-flex min-h-9 items-center px-3 py-1.5 [--btn-hover-bg:var(--color-vermilion)] [--btn-hover-ink:var(--color-paper-white)] ${
+            lang === 'id' ? 'bg-lantern text-sumi' : 'bg-sumi text-paper-white'
+          }`}
+        >
+          ID
+        </a>
+        <a
+          href={enHref}
+          {...reloadAttr}
+          aria-current={lang === 'en' ? 'page' : undefined}
+          class={`btn-ofuda inline-flex min-h-9 items-center border-l border-paper-white/25 px-3 py-1.5 [--btn-hover-bg:var(--color-vermilion)] [--btn-hover-ink:var(--color-paper-white)] ${
+            lang === 'en' ? 'bg-lantern text-sumi' : 'bg-sumi text-paper-white'
+          }`}
+        >
+          EN
+        </a>
+      </nav>
+
+      <button
+        type="button"
+        data-open-nav-dialog
+        class="btn-ofuda inline-flex min-h-9 cursor-pointer items-center gap-1.5 border-2 border-sumi bg-sumi px-3.5 py-1.5 text-[11px] font-bold tracking-[0.18em] text-paper-white uppercase [--btn-hover-bg:var(--color-vermilion)] [--btn-hover-ink:var(--color-paper-white)]"
+      >
+        <span>{ui.header.menuLabel}</span>
+        <span data-btn-icon="right" aria-hidden="true">≡</span>
+      </button>
+    </div>
+  </div>
+</header>

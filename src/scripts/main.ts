@@ -1,23 +1,30 @@
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import Lenis from 'lenis';
-import { initBrushWebGL } from './brushWebGL';
+import type { DesktopMotionHandle } from './desktopMotion';
+import type { BrushController } from './brushWebGL';
 
-gsap.registerPlugin(ScrollTrigger);
-
-declare global {
-  interface Window {
-    __openingFallbackTimer?: number;
-  }
+interface HeaderStage {
+  id: string;
+  kanji: string;
+  label: string;
 }
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const CURTAIN_EASE = 'cubic-bezier(0.87, 0, 0.13, 1)';
 
-function setupDialogs(lenis: Lenis | null) {
+let activeCleanup: (() => void) | null = null;
+let transitionsWired = false;
+let initialBooted = false;
+let hasMountedOnce = false;
+
+function cancelPanelAnimations(panel: HTMLElement) {
+  for (const anim of panel.getAnimations()) {
+    anim.cancel();
+  }
+}
+
+function setupDialogs(getDesktop: () => DesktopMotionHandle | null, signal: AbortSignal) {
   const navDialog = document.getElementById('nav-dialog') as HTMLDialogElement | null;
   const lightbox = document.getElementById('scene-lightbox') as HTMLDialogElement | null;
 
-  // Fallback for browsers without native <dialog closedby="any"> (e.g. Safari)
   if (!('closedBy' in HTMLDialogElement.prototype)) {
     for (const dialog of document.querySelectorAll<HTMLDialogElement>('dialog[closedby="any"]')) {
       const outside = (e: PointerEvent) => {
@@ -25,49 +32,55 @@ function setupDialogs(lenis: Lenis | null) {
         return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
       };
       let pressedOutside = false;
-      dialog.addEventListener('pointerdown', (e) => {
-        pressedOutside = outside(e);
-      });
+      dialog.addEventListener('pointerdown', (e) => { pressedOutside = outside(e); }, { signal });
       dialog.addEventListener('pointerup', (e) => {
         if (pressedOutside && outside(e)) dialog.close();
-      });
+      }, { signal });
     }
   }
 
-  const syncLenisOnOpen = () => lenis?.stop();
+  const syncLenisOnOpen = () => getDesktop()?.stopLenis();
   const syncLenisOnClose = (dialog: HTMLDialogElement) => {
     dialog.returnValue = '';
-    lenis?.start();
+    getDesktop()?.startLenis();
   };
 
   if (navDialog) {
     document.querySelectorAll('[data-open-nav-dialog]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        syncLenisOnOpen();
-        navDialog.showModal();
-      });
+      btn.addEventListener(
+        'click',
+        () => {
+          syncLenisOnOpen();
+          navDialog.showModal();
+        },
+        { signal }
+      );
     });
 
     navDialog.querySelectorAll<HTMLAnchorElement>('[data-nav-dialog-link]').forEach((link) => {
-      link.addEventListener('click', (e) => {
-        const href = link.getAttribute('href');
-        navDialog.close();
-        if (href && href.startsWith('#')) {
-          const target = document.querySelector<HTMLElement>(href);
-          if (target) {
-            e.preventDefault();
-            if (lenis) {
-              lenis.start();
-              lenis.scrollTo(target, { offset: 0 });
-            } else {
-              target.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+      link.addEventListener(
+        'click',
+        (e) => {
+          navDialog.close();
+          const targetUrl = new URL(link.href, location.href);
+          if (targetUrl.origin === location.origin && targetUrl.pathname === location.pathname && targetUrl.hash) {
+            const target = document.querySelector<HTMLElement>(targetUrl.hash);
+            if (target) {
+              e.preventDefault();
+              const desktop = getDesktop();
+              if (desktop) {
+                desktop.scrollToTarget(target);
+              } else {
+                target.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+              }
             }
           }
-        }
-      });
+        },
+        { signal }
+      );
     });
 
-    navDialog.addEventListener('close', () => syncLenisOnClose(navDialog));
+    navDialog.addEventListener('close', () => syncLenisOnClose(navDialog), { signal });
   }
 
   if (lightbox) {
@@ -119,325 +132,319 @@ function setupDialogs(lenis: Lenis | null) {
     };
 
     document.querySelectorAll<HTMLElement>('[data-open-lightbox]').forEach((trigger) => {
-      trigger.addEventListener('click', () => {
-        populateLightbox(trigger);
-        syncLenisOnOpen();
-        lightbox.showModal();
-      });
+      trigger.addEventListener(
+        'click',
+        () => {
+          populateLightbox(trigger);
+          syncLenisOnOpen();
+          lightbox.showModal();
+        },
+        { signal }
+      );
     });
 
-    prevBtn?.addEventListener('click', () => stepGallery(-1));
-    nextBtn?.addEventListener('click', () => stepGallery(1));
+    prevBtn?.addEventListener('click', () => stepGallery(-1), { signal });
+    nextBtn?.addEventListener('click', () => stepGallery(1), { signal });
 
-    lightbox.addEventListener('keydown', (e) => {
-      if (!lightbox.open || activeGalleryIdx < 0) return;
-      if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        stepGallery(-1);
-      } else if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        stepGallery(1);
+    lightbox.addEventListener(
+      'keydown',
+      (e) => {
+        if (!lightbox.open || activeGalleryIdx < 0) return;
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          stepGallery(-1);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          stepGallery(1);
+        }
+      },
+      { signal }
+    );
+
+    lightbox.addEventListener(
+      'close',
+      () => {
+        if (imgEl) {
+          imgEl.removeAttribute('src');
+          imgEl.hidden = true;
+        }
+        syncLenisOnClose(lightbox);
+      },
+      { signal }
+    );
+  }
+
+  const chapterDialog = document.getElementById('chapter-dialog') as HTMLDialogElement | null;
+  if (chapterDialog) {
+    const imgEl = chapterDialog.querySelector<HTMLImageElement>('[data-chapter-modal-img]');
+    const partEl = chapterDialog.querySelector<HTMLElement>('[data-chapter-modal-part]');
+    const counterEl = chapterDialog.querySelector<HTMLElement>('[data-chapter-modal-counter]');
+    const subtitleEl = chapterDialog.querySelector<HTMLElement>('[data-chapter-modal-subtitle]');
+    const titleEl = chapterDialog.querySelector<HTMLElement>('[data-chapter-modal-title]');
+    const bodyEl = chapterDialog.querySelector<HTMLElement>('[data-chapter-modal-body]');
+    const quoteEl = chapterDialog.querySelector<HTMLElement>('[data-chapter-modal-quote]');
+    const kanjiEl = chapterDialog.querySelector<HTMLElement>('[data-chapter-modal-kanji]');
+    const prevBtn = chapterDialog.querySelector<HTMLButtonElement>('[data-chapter-modal-prev]');
+    const nextBtn = chapterDialog.querySelector<HTMLButtonElement>('[data-chapter-modal-next]');
+
+    const chapterTriggers = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[data-open-chapter-dialog]')
+    );
+    let activeChapterIdx = -1;
+
+    const populateChapter = (idx: number) => {
+      if (chapterTriggers.length === 0) return;
+      const wrapped = ((idx % chapterTriggers.length) + chapterTriggers.length) % chapterTriggers.length;
+      const trigger = chapterTriggers[wrapped];
+      activeChapterIdx = wrapped;
+
+      if (partEl) partEl.textContent = trigger.dataset.chapterPart ?? '';
+      if (counterEl) {
+        counterEl.textContent = `${String(wrapped + 1).padStart(2, '0')} / ${String(chapterTriggers.length).padStart(2, '0')}`;
       }
-    });
+      if (subtitleEl) subtitleEl.textContent = trigger.dataset.chapterSubtitle ?? '';
+      if (titleEl) titleEl.textContent = trigger.dataset.chapterTitle ?? '';
+      if (bodyEl) bodyEl.textContent = trigger.dataset.chapterBody ?? '';
+      if (quoteEl) quoteEl.textContent = trigger.dataset.chapterQuote ?? '';
+      if (kanjiEl) kanjiEl.textContent = trigger.dataset.chapterKanji ?? '';
 
-    lightbox.addEventListener('close', () => {
       if (imgEl) {
-        imgEl.removeAttribute('src');
-        imgEl.hidden = true;
+        const nextSrc = trigger.dataset.chapterImg ?? '';
+        if (nextSrc) {
+          imgEl.src = nextSrc;
+          imgEl.hidden = false;
+        } else {
+          imgEl.removeAttribute('src');
+          imgEl.hidden = true;
+        }
+        imgEl.alt = trigger.dataset.chapterAlt ?? '';
       }
-      syncLenisOnClose(lightbox);
+    };
+
+    chapterTriggers.forEach((trigger, idx) => {
+      trigger.addEventListener(
+        'click',
+        () => {
+          const parsedIdx = Number(trigger.dataset.chapterIndex ?? idx);
+          populateChapter(Number.isNaN(parsedIdx) ? idx : parsedIdx);
+          syncLenisOnOpen();
+          chapterDialog.showModal();
+        },
+        { signal }
+      );
     });
+
+    prevBtn?.addEventListener('click', () => populateChapter(activeChapterIdx - 1), { signal });
+    nextBtn?.addEventListener('click', () => populateChapter(activeChapterIdx + 1), { signal });
+
+    chapterDialog.addEventListener(
+      'keydown',
+      (e) => {
+        if (!chapterDialog.open || activeChapterIdx < 0) return;
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          populateChapter(activeChapterIdx - 1);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          populateChapter(activeChapterIdx + 1);
+        }
+      },
+      { signal }
+    );
+
+    chapterDialog.addEventListener(
+      'close',
+      () => {
+        if (imgEl) {
+          imgEl.removeAttribute('src');
+          imgEl.hidden = true;
+        }
+        activeChapterIdx = -1;
+        syncLenisOnClose(chapterDialog);
+      },
+      { signal }
+    );
   }
 }
 
-function setupOpeningAndHero() {
-  if (window.__openingFallbackTimer !== undefined) {
-    window.clearTimeout(window.__openingFallbackTimer);
-  }
-
-  const loader = document.querySelector<HTMLElement>('[data-opening-loader]');
-  const loaderBar = document.querySelector<HTMLElement>('[data-loader-bar]');
-  const openingSection = document.querySelector<HTMLElement>('[data-opening]');
-  const heroCards = document.querySelectorAll<HTMLElement>('[data-mv-card]');
-  const heroCopy = document.querySelector<HTMLElement>('[data-mv-copy]');
-
-  const dismissLoader = () => {
-    if (loader) {
-      loader.hidden = true;
-      loader.setAttribute('aria-hidden', 'true');
-    }
-    openingSection?.setAttribute('aria-busy', 'false');
-  };
-
-  if (reducedMotion) {
-    dismissLoader();
-  } else {
-    const tl = gsap.timeline({
-      onComplete: dismissLoader,
-    });
-
-    if (loaderBar) {
-      tl.to(loaderBar, { scaleX: 1, duration: 0.45, ease: 'power2.out' });
-    }
-    if (loader) {
-      tl.to(loader, { yPercent: -100, duration: 0.65, ease: 'power3.inOut' });
-    }
-    if (heroCards.length > 0) {
-      tl.fromTo(
-        heroCards,
-        { opacity: 0, y: 28 },
-        { opacity: 1, y: 0, duration: 0.75, stagger: 0.1, ease: 'power3.out', clearProps: 'transform' },
-        '-=0.35'
-      );
-    }
-    if (heroCopy) {
-      tl.fromTo(
-        heroCopy,
-        { opacity: 0, y: 24 },
-        { opacity: 1, y: 0, duration: 0.65, ease: 'power3.out', clearProps: 'transform' },
-        '-=0.45'
-      );
-    }
-  }
-
-  // Cursor-driven horizontal image slide across the 3 fixed polygonal hero panels
-  setupHeroCursorSlider();
-}
-
-function setupHeroCursorSlider() {
+function setupHeroCore(signal: AbortSignal) {
   const stage = document.querySelector<HTMLElement>('[data-mv-stage]');
   if (!stage) return;
 
   const sceneCount = Number(stage.dataset.mvSceneCount ?? '0');
   if (sceneCount < 2) return;
 
+  let hydrated = false;
+  const hydrateDeferredSlides = () => {
+    if (hydrated) return;
+    hydrated = true;
+    stage.querySelectorAll<HTMLElement>('[data-mv-deferred-slide]').forEach((slot) => {
+      const src = slot.dataset.deferredSrc;
+      if (!src || slot.childElementCount > 0) return;
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = slot.dataset.deferredAlt ?? '';
+      img.width = Number(slot.dataset.deferredW) || 720;
+      img.height = Number(slot.dataset.deferredH) || 405;
+      img.decoding = 'async';
+      img.className = 'size-full object-cover';
+      slot.appendChild(img);
+    });
+  };
+
+  window.addEventListener('ghibli:hydrate-hero', hydrateDeferredSlides, { once: true, signal });
+
+  stage.addEventListener(
+    'pointerenter',
+    () => {
+      if (!reducedMotion) hydrateDeferredSlides();
+    },
+    { once: true, signal }
+  );
+
   const tracks = Array.from(stage.querySelectorAll<HTMLElement>('[data-mv-track]'));
   const maxShiftPercent = ((sceneCount - 1) / sceneCount) * 100;
   let activeIdx = 0;
-
-  const quickSlides = reducedMotion
-    ? []
-    : tracks.map((track, idx) =>
-        gsap.quickTo(track, 'xPercent', {
-          duration: 0.45 + idx * 0.14,
-          ease: 'power3.out',
-        })
-      );
-
-  function applyProgress(rawProgress: number, immediate = false) {
-    const progress = Math.min(1, Math.max(0, rawProgress));
-    const targetXPercent = -progress * maxShiftPercent;
-
-    if (reducedMotion || immediate) {
-      tracks.forEach((track) => gsap.set(track, { xPercent: targetXPercent }));
-    } else {
-      quickSlides.forEach((slideTo) => slideTo(targetXPercent));
-    }
-
-    activeIdx = Math.min(sceneCount - 1, Math.round(progress * (sceneCount - 1)));
-  }
-
-  stage.addEventListener('pointermove', (e) => {
-    if (reducedMotion || e.pointerType === 'touch') return;
-    const rect = stage.getBoundingClientRect();
-    if (!rect.width) return;
-    const progress = (e.clientX - rect.left) / rect.width;
-    applyProgress(progress);
-  });
-
-  // Touch horizontal swipe fallback for mobile
   let touchStartX = 0;
   let touchStartY = 0;
   let trackingTouch = false;
 
-  stage.addEventListener('pointerdown', (e) => {
-    if (e.pointerType !== 'touch') return;
-    touchStartX = e.clientX;
-    touchStartY = e.clientY;
-    trackingTouch = true;
-  });
+  const applyTouchSlide = (nextIdx: number) => {
+    activeIdx = Math.min(sceneCount - 1, Math.max(0, nextIdx));
+    const targetXPercent = -(activeIdx / (sceneCount - 1)) * maxShiftPercent;
+    tracks.forEach((track) => {
+      track.style.transform = `translate3d(${targetXPercent}%, 0, 0)`;
+    });
+  };
 
-  stage.addEventListener('pointerup', (e) => {
-    if (!trackingTouch || e.pointerType !== 'touch') return;
-    trackingTouch = false;
-    const dx = e.clientX - touchStartX;
-    const dy = e.clientY - touchStartY;
-    if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) {
-      const next = dx < 0 ? Math.min(sceneCount - 1, activeIdx + 1) : Math.max(0, activeIdx - 1);
-      applyProgress(next / (sceneCount - 1));
-    }
-  });
+  stage.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (e.pointerType !== 'touch') return;
+      hydrateDeferredSlides();
+      touchStartX = e.clientX;
+      touchStartY = e.clientY;
+      trackingTouch = true;
+    },
+    { signal }
+  );
+
+  stage.addEventListener(
+    'pointerup',
+    (e) => {
+      if (!trackingTouch || e.pointerType !== 'touch') return;
+      trackingTouch = false;
+      const dx = e.clientX - touchStartX;
+      const dy = e.clientY - touchStartY;
+      if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) {
+        applyTouchSlide(dx < 0 ? activeIdx + 1 : activeIdx - 1);
+      }
+    },
+    { signal }
+  );
 }
 
-function setupBrushSection() {
+function setupLazyBrush(signal: AbortSignal): () => void {
   const canvas = document.querySelector<HTMLCanvasElement>('[data-brush-canvas]');
+  const surface = document.querySelector<HTMLElement>('[data-brush-surface]');
   const toggleBtn = document.querySelector<HTMLButtonElement>('[data-brush-reveal-toggle]');
-  if (!canvas) return;
+  if (!canvas) return () => {};
 
-  const controller = initBrushWebGL(canvas, reducedMotion);
-  if (!toggleBtn) return;
+  const useWebGL = !reducedMotion && window.matchMedia('(min-width: 768px) and (pointer: fine)').matches;
 
-  if (!controller) {
-    toggleBtn.hidden = true;
-    return;
+  if (!useWebGL) {
+    canvas.hidden = true;
+    canvas.dataset.renderer = reducedMotion ? 'fallback' : 'css-mobile';
+    const veil = document.querySelector<HTMLElement>('[data-brush-mobile-veil]');
+    if (reducedMotion || !veil) {
+      if (toggleBtn) toggleBtn.hidden = true;
+      return () => {};
+    }
+
+    const openLabel = toggleBtn?.dataset.labelOpen ?? 'Lihat Gambar Penuh';
+    const closeLabel = toggleBtn?.dataset.labelClose ?? 'Tutup Lagi';
+    let revealed = false;
+
+    const toggleMobileVeil = () => {
+      revealed = !revealed;
+      veil.style.opacity = revealed ? '0' : '1';
+      if (toggleBtn?.firstElementChild) {
+        toggleBtn.firstElementChild.textContent = revealed ? closeLabel : openLabel;
+      }
+    };
+
+    toggleBtn?.addEventListener('click', toggleMobileVeil, { signal });
+    surface?.addEventListener('click', toggleMobileVeil, { signal });
+    return () => {};
   }
 
-  const openLabel = toggleBtn.dataset.labelOpen ?? 'Lihat Gambar Penuh';
-  const closeLabel = toggleBtn.dataset.labelClose ?? 'Tutup Lagi';
+  let controller: BrushController | null = null;
+  let loadPromise: Promise<BrushController | null> | null = null;
 
-  toggleBtn.addEventListener('click', () => {
-    const nextState = !controller.isRevealed();
-    controller.setForceReveal(nextState);
-    toggleBtn.textContent = nextState ? closeLabel : openLabel;
-  });
-}
-
-function setupScrollAnimations() {
-  if (reducedMotion) return;
-
-  // Torn paper seam subtle parallax between Hero & Concept
-  const tearEl = document.querySelector<HTMLElement>('[data-mv-tear-lower]');
-  if (tearEl) {
-    gsap.to(tearEl, {
-      yPercent: -35,
-      ease: 'none',
-      scrollTrigger: {
-        trigger: '#concept',
-        start: 'top bottom',
-        end: 'top center',
-        scrub: true,
-      },
-    });
-  }
-
-  // Pinned stacked-cover 5-act journey on desktop with reading dwell pause per card
-  const mm = gsap.matchMedia();
-  mm.add('(min-width: 768px) and (prefers-reduced-motion: no-preference)', () => {
-    const stage = document.querySelector<HTMLElement>('[data-chapters-stage]');
-    const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-chapter-card]'));
-
-    if (!stage || cards.length < 2) return;
-
-    const holdDuration = 0.6;
-    const slideDuration = 1;
-    const totalUnits = cards.length * holdDuration + (cards.length - 1) * slideDuration;
-
-    cards.forEach((card, index) => {
-      gsap.set(card, { yPercent: index === 0 ? 0 : 100 });
-    });
-
-    const tl = gsap.timeline({
-      scrollTrigger: {
-        trigger: stage,
-        pin: true,
-        scrub: 0.75,
-        invalidateOnRefresh: true,
-        end: () => `+=${Math.round(totalUnits * stage.clientHeight * 0.72)}`,
-      },
-    });
-
-    // Dwell on Part 01 before Part 02 begins rising
-    tl.to({}, { duration: holdDuration });
-
-    for (let i = 1; i < cards.length; i++) {
-      const slideStart = tl.duration();
-      tl.to(cards[i], { yPercent: 0, ease: 'none', duration: slideDuration }, slideStart);
-      const prevDim = cards[i - 1].querySelector<HTMLElement>('[data-chapter-dim]');
-      if (prevDim) {
-        tl.to(prevDim, { opacity: 0.45, ease: 'none', duration: slideDuration }, slideStart);
+  const ensureLoaded = (): Promise<BrushController | null> => {
+    if (loadPromise) return loadPromise;
+    loadPromise = import('./brushWebGL').then(({ initBrushWebGL }) => {
+      if (signal.aborted) return null;
+      controller = initBrushWebGL(canvas, reducedMotion);
+      if (!controller && toggleBtn) {
+        toggleBtn.hidden = true;
       }
-      // Dwell on the newly revealed chapter before the next transition or unpin
-      tl.to({}, { duration: holdDuration });
-    }
-  });
-
-  // Character & editorial reveal animations
-  document.querySelectorAll<HTMLElement>('[data-reveal]').forEach((el) => {
-    gsap.from(el, {
-      opacity: 0,
-      y: 24,
-      duration: 0.7,
-      ease: 'power2.out',
-      clearProps: 'opacity,transform',
-      scrollTrigger: {
-        trigger: el,
-        start: 'top 88%',
-        once: true,
-      },
+      return controller;
     });
-  });
-
-  // Subtle vertical parallax on character portraits
-  document.querySelectorAll<HTMLElement>('[data-parallax]').forEach((el) => {
-    gsap.fromTo(
-      el,
-      { y: 18 },
-      {
-        y: -18,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: el,
-          start: 'top bottom',
-          end: 'bottom top',
-          scrub: true,
-        },
-      }
-    );
-  });
-}
-
-function setupQuickNavigation(lenis: Lenis | null) {
-  const nav = document.querySelector<HTMLElement>('[data-fixed-navigation]');
-  const hero = document.querySelector<HTMLElement>('#top');
-  if (!nav || !hero) return;
-
-  const setVisible = (visible: boolean) => {
-    if (visible) {
-      nav.removeAttribute('inert');
-      nav.classList.remove('invisible', 'opacity-0');
-      nav.classList.add('opacity-100');
-    } else {
-      nav.setAttribute('inert', '');
-      nav.classList.add('opacity-0', 'invisible');
-      nav.classList.remove('opacity-100');
-    }
+    return loadPromise;
   };
 
   const observer = new IntersectionObserver(
     (entries) => {
-      const heroInView = entries.some((entry) => entry.isIntersecting);
-      setVisible(!heroInView);
+      if (entries.some((entry) => entry.isIntersecting)) {
+        observer.disconnect();
+        void ensureLoaded();
+      }
     },
-    { threshold: 0.12 }
+    { rootMargin: '240px 0px', threshold: 0.01 }
   );
-  observer.observe(hero);
+  observer.observe(canvas);
 
-  // Smooth anchor scrolling for in-page links when Lenis is active
-  if (lenis) {
-    document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]:not([data-nav-dialog-link])').forEach((anchor) => {
-      anchor.addEventListener('click', (e) => {
-        const href = anchor.getAttribute('href');
-        if (!href || href === '#') return;
-        const target = document.querySelector<HTMLElement>(href);
-        if (target) {
-          e.preventDefault();
-          lenis.scrollTo(target, { offset: 0 });
+  surface?.addEventListener('pointerenter', () => void ensureLoaded(), { once: true, signal });
+
+  if (toggleBtn) {
+    const openLabel = toggleBtn.dataset.labelOpen ?? 'Lihat Gambar Penuh';
+    const closeLabel = toggleBtn.dataset.labelClose ?? 'Tutup Lagi';
+
+    toggleBtn.addEventListener(
+      'click',
+      async () => {
+        const ctrl = await ensureLoaded();
+        if (!ctrl || signal.aborted) return;
+        const nextState = !ctrl.isRevealed();
+        ctrl.setForceReveal(nextState);
+        if (toggleBtn.firstElementChild) {
+          toggleBtn.firstElementChild.textContent = nextState ? closeLabel : openLabel;
         }
-      });
-    });
+      },
+      { signal }
+    );
   }
+
+  return () => {
+    observer.disconnect();
+    controller?.destroy();
+    controller = null;
+  };
 }
 
-function setupLazyCarousel() {
+function setupLazyCarousel(): () => void {
   const section = document.querySelector<HTMLElement>('[data-carousel-section]');
-  if (!section) return;
+  if (!section) return () => {};
 
   let initialized = false;
+  let destroyCarousel: (() => void) | null = null;
+
   const loadAndInit = async () => {
     if (initialized) return;
     initialized = true;
     const { initSceneCarousel } = await import('./carousel');
-    initSceneCarousel(section, reducedMotion);
+    destroyCarousel = initSceneCarousel(section);
   };
 
   const observer = new IntersectionObserver(
@@ -451,32 +458,278 @@ function setupLazyCarousel() {
   );
 
   observer.observe(section);
+  return () => {
+    observer.disconnect();
+    destroyCarousel?.();
+  };
 }
 
-function bootstrap() {
-  let lenis: Lenis | null = null;
-  if (!reducedMotion) {
-    lenis = new Lenis({
-      duration: 1.1,
-      smoothWheel: true,
-    });
-    lenis.on('scroll', ScrollTrigger.update);
-    gsap.ticker.add((time) => {
-      lenis?.raf(time * 1000);
-    });
-    gsap.ticker.lagSmoothing(0);
+function setupHeaderAndLedgerDriver(signal: AbortSignal) {
+  const header = document.querySelector<HTMLElement>('[data-site-header]');
+  const sealKanji = document.querySelector<HTMLElement>('[data-seal-kanji]');
+  const sealLabel = document.querySelector<HTMLElement>('[data-seal-label]');
+
+  const isStory = header?.dataset.pageKind === 'story';
+  let stages: HeaderStage[] = [];
+  if (isStory && header?.dataset.stages) {
+    try {
+      stages = JSON.parse(header.dataset.stages) as HeaderStage[];
+    } catch {
+      stages = [];
+    }
   }
 
-  setupOpeningAndHero();
-  setupBrushSection();
-  setupScrollAnimations();
-  setupQuickNavigation(lenis);
-  setupDialogs(lenis);
-  setupLazyCarousel();
+  let stageOffsets: Array<{ top: number; kanji: string; label: string }> = [];
+
+  const measureStages = () => {
+    if (!isStory || stages.length === 0 || window.innerWidth < 640) return;
+    stageOffsets = stages
+      .map((s) => {
+        const el = document.getElementById(s.id);
+        if (!el) return null;
+        return {
+          top: el.getBoundingClientRect().top + window.scrollY,
+          kanji: s.kanji,
+          label: s.label,
+        };
+      })
+      .filter((x): x is { top: number; kanji: string; label: string } => x !== null);
+  };
+
+  let stagesMeasured = false;
+  if (isStory && stages.length > 0 && window.innerWidth >= 640) {
+    window.setTimeout(() => {
+      if (!signal.aborted && !stagesMeasured) {
+        measureStages();
+        stagesMeasured = true;
+      }
+    }, 350);
+  }
+  let prevY = window.scrollY;
+  let anchorY = prevY;
+  let dir = 0;
+  let lastStageKey = '';
+  let rafScheduled = false;
+
+  const update = () => {
+    rafScheduled = false;
+    if (isStory && !stagesMeasured) {
+      measureStages();
+      stagesMeasured = true;
+    }
+    const y = window.scrollY;
+    if (header) {
+      if (y <= 90) {
+        header.setAttribute('data-hidden', 'false');
+        dir = 0;
+        anchorY = y;
+      } else if (y > prevY + 0.5) {
+        if (dir !== 1) {
+          dir = 1;
+          anchorY = prevY;
+        }
+        if (y > 140 && y - anchorY > 24) {
+          header.setAttribute('data-hidden', 'true');
+        }
+      } else if (y < prevY - 0.5) {
+        if (dir !== -1) {
+          dir = -1;
+          anchorY = prevY;
+        }
+        if (anchorY - y > 120) {
+          header.setAttribute('data-hidden', 'false');
+        }
+      }
+    }
+    prevY = y;
+
+    if (isStory && sealKanji && sealLabel && stageOffsets.length > 0) {
+      const probe = y + window.innerHeight * 0.35;
+      let active = stageOffsets[0];
+      for (const s of stageOffsets) {
+        if (probe >= s.top) active = s;
+      }
+      const key = `${active.kanji}|${active.label}`;
+      if (key !== lastStageKey) {
+        lastStageKey = key;
+        sealKanji.textContent = active.kanji;
+        sealLabel.textContent = active.label;
+      }
+    }
+  };
+
+  const onScroll = () => {
+    if (!rafScheduled) {
+      rafScheduled = true;
+      requestAnimationFrame(update);
+    }
+  };
+
+  const onRefresh = () => {
+    if (stagesMeasured) {
+      measureStages();
+    }
+    onScroll();
+  };
+
+  window.addEventListener('scroll', onScroll, { passive: true, signal });
+  window.addEventListener('resize', onRefresh, { passive: true, signal });
+  window.addEventListener('ghibli:layout-refresh', onRefresh, { signal });
 }
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', bootstrap, { once: true });
-} else {
-  bootstrap();
+function setupReloadCurtain(signal: AbortSignal) {
+  document.querySelectorAll<HTMLAnchorElement>('a[data-astro-reload]').forEach((anchor) => {
+    anchor.addEventListener(
+      'click',
+      (e) => {
+        if (reducedMotion || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        const cur = document.getElementById('curtain');
+        const panel = cur?.querySelector<HTMLElement>('.curtain__panel');
+        if (!cur || !panel) return;
+
+        e.preventDefault();
+        cur.dataset.active = '1';
+        cancelPanelAnimations(panel);
+        cur.style.visibility = 'visible';
+        const anim = panel.animate(
+          [{ transform: 'translate3d(0, 100%, 0)' }, { transform: 'translate3d(0, 0, 0)' }],
+          { duration: 360, easing: CURTAIN_EASE, fill: 'forwards' }
+        );
+        anim.finished
+          .catch(() => {})
+          .finally(() => {
+            window.location.href = anchor.href;
+          });
+      },
+      { signal }
+    );
+  });
 }
+
+function mountPage() {
+  activeCleanup?.();
+  activeCleanup = null;
+
+  const controller = new AbortController();
+  const { signal } = controller;
+
+  let desktopHandle: DesktopMotionHandle | null = null;
+
+  setupDialogs(() => desktopHandle, signal);
+  setupHeroCore(signal);
+  setupHeaderAndLedgerDriver(signal);
+  setupReloadCurtain(signal);
+
+  const destroyBrush = setupLazyBrush(signal);
+  const destroyCarousel = setupLazyCarousel();
+
+  // Defer GSAP / ScrollTrigger / Lenis chunk loading until after first paint on desktop only
+  if (!reducedMotion && window.matchMedia('(min-width: 768px)').matches) {
+    requestAnimationFrame(() => {
+      window.setTimeout(() => {
+        if (signal.aborted) return;
+        import('./desktopMotion').then(({ mountDesktopMotion }) => {
+          if (signal.aborted) return;
+          desktopHandle = mountDesktopMotion(signal, reducedMotion);
+        });
+      }, 60);
+    });
+  }
+
+  activeCleanup = () => {
+    controller.abort();
+    destroyCarousel();
+    destroyBrush();
+    desktopHandle?.destroy();
+    desktopHandle = null;
+  };
+}
+
+function wireRouterTransitions() {
+  if (transitionsWired) return;
+  transitionsWired = true;
+
+  const curtain = document.getElementById('curtain');
+  if (curtain) {
+    curtain.style.visibility = 'hidden';
+  }
+
+  document.addEventListener('astro:before-preparation', (ev) => {
+    for (const dialog of document.querySelectorAll<HTMLDialogElement>('dialog[open]')) {
+      dialog.close();
+    }
+    const cur = document.getElementById('curtain');
+    const panel = cur?.querySelector<HTMLElement>('.curtain__panel');
+    if (reducedMotion || !cur || !panel) return;
+
+    const e = ev as Event & { loader?: () => Promise<void> };
+    const origLoader = e.loader;
+    if (typeof origLoader === 'function') {
+      e.loader = async () => {
+        cur.dataset.active = '1';
+        cancelPanelAnimations(panel);
+        cur.style.visibility = 'visible';
+        const enterAnim = panel.animate(
+          [{ transform: 'translate3d(0, 100%, 0)' }, { transform: 'translate3d(0, 0, 0)' }],
+          { duration: 460, easing: CURTAIN_EASE, fill: 'forwards' }
+        );
+        await Promise.all([origLoader(), enterAnim.finished.catch(() => {})]);
+      };
+    }
+  });
+
+  document.addEventListener('astro:before-swap', () => {
+    activeCleanup?.();
+    activeCleanup = null;
+  });
+
+  document.addEventListener('astro:after-swap', () => {
+    document.documentElement.setAttribute('data-js', '');
+    if (!location.hash) {
+      window.scrollTo(0, 0);
+    }
+  });
+
+  document.addEventListener('astro:page-load', () => {
+    initialBooted = true;
+    const cur = document.getElementById('curtain');
+    const panel = cur?.querySelector<HTMLElement>('.curtain__panel');
+    const isRouteSwap = cur?.dataset.active === '1';
+
+    if (!hasMountedOnce && !isRouteSwap) {
+      hasMountedOnce = true;
+      requestAnimationFrame(() => window.setTimeout(mountPage, 0));
+    } else {
+      hasMountedOnce = true;
+      mountPage();
+    }
+
+    if (cur) {
+      if (reducedMotion) {
+        cur.style.visibility = 'hidden';
+      } else if (isRouteSwap && panel) {
+        delete cur.dataset.active;
+        cancelPanelAnimations(panel);
+        const exitAnim = panel.animate(
+          [{ transform: 'translate3d(0, 0, 0)' }, { transform: 'translate3d(0, -100%, 0)' }],
+          { duration: 540, delay: 200, easing: CURTAIN_EASE, fill: 'forwards' }
+        );
+        exitAnim.finished
+          .then(() => {
+            cur.style.visibility = 'hidden';
+          })
+          .catch(() => {});
+      }
+    }
+  });
+}
+
+wireRouterTransitions();
+
+window.setTimeout(() => {
+  if (!initialBooted && !activeCleanup) {
+    initialBooted = true;
+    hasMountedOnce = true;
+    mountPage();
+  }
+}, 250);

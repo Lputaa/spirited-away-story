@@ -1,5 +1,5 @@
 ---
-import { Picture } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
 import { getStoryContent, type Locale } from '../data/story';
 
 interface Props {
@@ -8,62 +8,57 @@ interface Props {
 
 const { lang = 'id' } = Astro.props;
 const { ui, heroPanels } = getStoryContent(lang);
+
+const resolvedPanels = await Promise.all(
+  heroPanels.map(async (panel) => {
+    const deferred = await Promise.all(
+      panel.frames.slice(1).map(async (frame) => {
+        const opt = await getImage({
+          src: frame.image,
+          format: 'webp',
+          width: 720,
+          quality: 66,
+        });
+        return {
+          src: opt.src,
+          alt: frame.alt,
+          width: opt.attributes.width,
+          height: opt.attributes.height,
+        };
+      })
+    );
+    return {
+      ...panel,
+      firstFrame: panel.frames[0],
+      deferredFrames: deferred,
+    };
+  })
+);
 ---
 
 <section
   id="top"
   data-opening
-  aria-busy="true"
   class="relative isolate flex min-h-svh flex-col justify-between overflow-hidden bg-washi-texture"
 >
-  <!-- Top-Right Language Switcher -->
-  <nav
-    aria-label={ui.langSwitchLabel}
-    data-lang-switcher
-    class="absolute top-4 right-4 z-30 flex items-center border-2 border-sumi bg-sumi shadow-[4px_4px_0_0_#e84418] md:top-6 md:right-8"
-  >
-    <a
-      href="/"
-      aria-current={lang === 'id' ? 'page' : undefined}
-      class={`inline-flex min-h-11 items-center px-3.5 py-2 text-xs font-bold tracking-[0.18em] uppercase transition-colors md:min-h-9 md:py-1.5 ${
-        lang === 'id'
-          ? 'bg-lantern text-sumi'
-          : 'bg-sumi text-paper-white hover:bg-vermilion'
-      }`}
-    >
-      ID
-    </a>
-    <a
-      href="/en/"
-      aria-current={lang === 'en' ? 'page' : undefined}
-      class={`inline-flex min-h-11 items-center border-l border-paper-white/25 px-3.5 py-2 text-xs font-bold tracking-[0.18em] uppercase transition-colors md:min-h-9 md:py-1.5 ${
-        lang === 'en'
-          ? 'bg-lantern text-sumi'
-          : 'bg-sumi text-paper-white hover:bg-vermilion'
-      }`}
-    >
-      EN
-    </a>
-  </nav>
-
   <!-- 3-Panel Polygonal Collage Stage (Cursor-Driven Image Slide) -->
   <div
     data-mv-stage
     data-mv-scene-count={heroPanels[0]?.frames.length ?? 0}
-    class="relative mx-auto grid h-[calc(100svh-3.5rem)] w-full max-w-[1680px] touch-pan-y grid-cols-1 gap-2 px-3 pt-3 pb-16 md:grid-cols-12 md:gap-3 md:px-6 md:pt-5 md:pb-20"
+    class="relative mx-auto grid h-[calc(100svh-3.25rem)] w-full max-w-[1680px] touch-pan-y grid-cols-1 gap-2 px-3 pt-16 pb-4 md:grid-cols-12 md:gap-3 md:px-6 md:pt-18 md:pb-6"
   >
-    {heroPanels.map((panel, idx) => {
+    {resolvedPanels.map((panel, idx) => {
       const colSpan =
         idx === 0
-          ? 'md:col-span-4'
+          ? 'hidden md:block md:col-span-4'
           : idx === 1
-            ? 'md:col-span-5'
-            : 'md:col-span-3 hidden md:block';
+            ? 'block md:col-span-5'
+            : 'hidden md:block md:col-span-3';
 
       return (
         <div
           data-mv-card-bounds
-          class={`relative h-full min-h-[28vh] md:min-h-0 ${colSpan}`}
+          class={`relative h-full min-h-0 ${colSpan}`}
         >
           <div
             data-mv-card
@@ -72,81 +67,89 @@ const { ui, heroPanels } = getStoryContent(lang);
             <div
               data-mv-track
               data-mv-panel-index={idx}
-              class="flex h-full will-change-transform"
+              class="flex h-full transition-transform duration-500 ease-out will-change-transform md:transition-none"
               style={`width: ${panel.frames.length * 100}%`}
             >
-              {panel.frames.map((frame, frameIdx) => (
+              <div
+                class="relative h-full shrink-0 overflow-hidden"
+                style={`width: ${100 / panel.frames.length}%`}
+              >
+                <Image
+                  src={panel.firstFrame.image}
+                  format="webp"
+                  widths={[380, 560, 720]}
+                  quality={56}
+                  sizes={idx === 1 ? '(max-width: 767px) 68vw, 42vw' : '32vw'}
+                  alt={panel.firstFrame.alt}
+                  width={panel.firstFrame.image.width}
+                  height={panel.firstFrame.image.height}
+                  loading={idx === 1 ? 'eager' : 'lazy'}
+                  decoding={idx === 1 ? 'sync' : 'async'}
+                  fetchpriority={idx === 1 ? 'high' : 'low'}
+                  class="size-full object-cover"
+                />
+              </div>
+
+              {panel.deferredFrames.map((d) => (
                 <div
-                  class="relative h-full shrink-0 overflow-hidden"
+                  data-mv-deferred-slide
+                  data-deferred-src={d.src}
+                  data-deferred-alt={d.alt}
+                  data-deferred-w={d.width}
+                  data-deferred-h={d.height}
+                  class="relative h-full shrink-0 overflow-hidden bg-sumi"
                   style={`width: ${100 / panel.frames.length}%`}
-                >
-                  <Picture
-                    src={frame.image}
-                    formats={['webp']}
-                    widths={[480, 768, 1200]}
-                    sizes={idx === 1 ? '(max-width: 767px) 94vw, 42vw' : '(max-width: 767px) 94vw, 32vw'}
-                    alt={frame.alt}
-                    width={frame.image.width}
-                    height={frame.image.height}
-                    loading="eager"
-                    decoding="async"
-                    fetchpriority={panel.isLcp && frameIdx === 0 ? 'high' : frameIdx > 0 ? 'low' : undefined}
-                    pictureAttributes={{ class: 'block size-full' }}
-                    class="mv-photo-zoom size-full object-cover"
-                  />
-                </div>
+                ></div>
               ))}
             </div>
 
             <div
               aria-hidden="true"
-              class="pointer-events-none absolute inset-0 bg-gradient-to-t from-sumi/75 via-sumi/15 to-transparent"
+              class="pointer-events-none absolute inset-0 bg-gradient-to-t from-sumi/95 via-sumi/55 via-42% to-transparent"
             ></div>
           </div>
         </div>
       );
     })}
 
-    <!-- Monumental Title Overlay -->
+    <!-- Monumental Title Overlay preserving sharp diagonal cream gutters -->
     <div
       data-mv-copy
-      class="pointer-events-none absolute inset-x-0 bottom-8 z-20 mx-auto flex max-w-6xl flex-col items-start px-5 md:bottom-14 md:px-10"
+      class="pointer-events-none absolute inset-x-0 bottom-8 z-20 mx-auto max-w-6xl px-4 md:bottom-10 md:px-10"
     >
-      <div class="pointer-events-auto inline-flex items-center gap-3 border border-sumi bg-paper-white/95 px-3.5 py-1.5 shadow-md">
-        <span class="size-2.5 rounded-full bg-vermilion" aria-hidden="true"></span>
-        <span class="text-[11px] font-bold tracking-[0.22em] text-sumi uppercase">
-          {ui.hero.badge}
-        </span>
-      </div>
+      <div class="inline-block">
+        <h1 class="font-display text-[clamp(3.1rem,11vw,9.2rem)] leading-[0.98] tracking-tight text-paper-white drop-shadow-[0_6px_20px_rgba(17,17,17,0.92)] md:leading-[0.88]">
+          SPIRITED AWAY
+          <span
+            lang="ja"
+            class="mt-2.5 block w-fit bg-sumi/85 px-2.5 py-0.5 font-serif text-[clamp(1.2rem,2.8vw,2.2rem)] font-bold tracking-[0.18em] text-lantern"
+          >
+            千と千尋の神隠し
+          </span>
+        </h1>
 
-      <h1 class="mt-3 font-display text-[clamp(3.25rem,11vw,9.5rem)] leading-[0.86] tracking-tight text-paper-white drop-shadow-[0_6px_24px_rgba(17,17,17,0.85)]">
-        SPIRITED AWAY
-        <span
-          lang="ja"
-          class="mt-2 block font-serif text-[clamp(1.25rem,3vw,2.4rem)] font-bold tracking-[0.18em] text-lantern"
-        >
-          千と千尋の神隠し
-        </span>
-      </h1>
-
-      <div class="pointer-events-auto mt-4 flex flex-wrap items-center gap-3">
-        <a
-          href="#concept"
-          class="inline-flex min-h-11 items-center gap-2.5 bg-vermilion px-5 py-3 text-xs font-bold tracking-[0.2em] text-paper-white uppercase shadow-lg transition-colors hover:bg-sumi"
-        >
-          <span>{ui.hero.primaryCta}</span>
-          <span aria-hidden="true">↓</span>
-        </a>
+        <div class="pointer-events-auto mt-4 flex flex-wrap items-center gap-3">
+          <a
+            href="#concept"
+            class="btn-ofuda inline-flex min-h-11 items-center gap-2.5 border-2 border-sumi bg-vermilion px-5 py-3 text-xs font-bold tracking-[0.2em] text-paper-white uppercase shadow-[4px_4px_0_0_#111111] [--btn-hover-bg:var(--color-lantern)] [--btn-hover-ink:var(--color-sumi)]"
+          >
+            <span>{ui.hero.primaryCta}</span>
+            <span data-btn-icon="down" aria-hidden="true">↓</span>
+          </a>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Bottom Kinetic Ticker Strip (Pauses on Hover) -->
+  <!-- Bottom Kinetic Ticker Strip (Pauses on Hover & Focus) -->
   <div
     data-marquee-wrap
     class="relative z-30 flex items-center border-y-2 border-sumi bg-sumi text-washi"
   >
-    <div class="min-w-0 flex-1 overflow-hidden py-2.5">
+    <div
+      class="min-w-0 flex-1 overflow-hidden py-2.5"
+      style="-webkit-mask-image: linear-gradient(to right, transparent, black 28px, black calc(100% - 28px), transparent); mask-image: linear-gradient(to right, transparent, black 28px, black calc(100% - 28px), transparent);"
+    >
       <div data-marquee-track class="marquee-track">
         {[0, 1].map((dup) => (
           <div class="flex shrink-0 items-center gap-8 pr-8" aria-hidden={dup === 1 ? 'true' : undefined}>

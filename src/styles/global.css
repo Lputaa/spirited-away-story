@@ -1,19 +1,20 @@
 @import "tailwindcss";
+@import "./fonts.css";
 
 @theme {
   --color-washi: #e0dbce;
-  --color-vermilion: #e84418;
+  --color-vermilion: #c93412;
+  --color-vermilion-ink: #ad280a;
   --color-sumi: #111111;
   --color-paper-white: #f7f4ec;
   --color-lantern: #f2c549;
   --color-sea: #5ebfd7;
 
-  --font-display: "Anton", "Noto Sans JP", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Noto Sans JP", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-serif: "Shippori Mincho", "Noto Serif JP", Georgia, serif;
+  --font-display: "Anton", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: "Shippori Mincho", "Hiragino Mincho ProN", Georgia, serif;
 
   --animate-marquee: marquee 28s linear infinite;
-  --animate-mv-photo-zoom: mv-photo-zoom 22s ease-in-out infinite alternate;
 }
 
 @layer base {
@@ -26,18 +27,6 @@
     color: var(--color-sumi);
     font-family: var(--font-sans);
     scroll-behavior: auto;
-    scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
-  }
-
-  h1,
-  h2,
-  h3 {
-    text-wrap: balance;
-  }
-
-  p,
-  li {
-    text-wrap: pretty;
   }
 
   body {
@@ -49,10 +38,178 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  :focus-visible {
-    outline: 2.5px solid var(--color-lantern);
+  :where(a:any-link, button, summary, [tabindex]):focus-visible {
+    outline: 3px solid var(--color-lantern);
     outline-offset: 3px;
   }
+}
+
+/* Skip link: kept at opacity 1 / visible, pushed off-canvas until keyboard focus */
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+  border: 2px solid var(--color-sumi);
+  background-color: var(--color-lantern);
+  color: var(--color-sumi);
+  padding: 0.625rem 1rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-decoration: none;
+  box-shadow: 4px 4px 0 0 var(--color-sumi);
+  transform: translate3d(0, -240%, 0);
+  transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  transform: translate3d(0, 0, 0);
+}
+
+/* Route transition fusuma curtain; GSAP owns visibility and panel transform */
+.curtain-screen {
+  visibility: hidden;
+}
+
+.curtain__panel {
+  will-change: transform;
+}
+
+/* Tactile ofuda paper-seal fill and physical nudge on hover */
+.btn-ofuda {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    transform 0.26s cubic-bezier(0.2, 0.9, 0.3, 1),
+    box-shadow 0.26s cubic-bezier(0.2, 0.9, 0.3, 1),
+    background-color 0.24s ease,
+    border-color 0.24s ease,
+    color 0.24s ease;
+}
+
+.btn-ofuda::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: var(--btn-hover-bg, var(--color-lantern));
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn-ofuda [data-btn-icon] {
+  display: inline-block;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) {
+  .btn-ofuda:hover {
+    color: var(--btn-hover-ink, var(--color-sumi));
+    transform: translate3d(0, -2px, 0);
+  }
+
+  .btn-ofuda:hover::before {
+    transform: scaleX(1);
+    transform-origin: left center;
+  }
+
+  .btn-ofuda:hover [data-btn-icon="right"] {
+    transform: translate3d(4px, 0, 0);
+  }
+
+  .btn-ofuda:hover [data-btn-icon="left"] {
+    transform: translate3d(-4px, 0, 0);
+  }
+
+  .btn-ofuda:hover [data-btn-icon="down"] {
+    transform: translate3d(0, 3px, 0);
+  }
+
+  .btn-ofuda:hover [data-btn-icon="up"] {
+    transform: translate3d(0, -3px, 0);
+  }
+
+  .btn-ofuda:hover [data-btn-icon="diag"] {
+    transform: translate3d(2px, -2px, 0);
+  }
+}
+
+.btn-ofuda:active {
+  transform: translate3d(0, 0, 0);
+}
+
+/* Sumi ink-stroke underline draw for secondary links */
+.link-sumi {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  transition: color 0.22s ease, transform 0.22s ease;
+}
+
+.link-sumi::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.25rem;
+  height: 2px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) {
+  .link-sumi:hover {
+    transform: translate3d(0, -1px, 0);
+  }
+  .link-sumi:hover::after {
+    transform: scaleX(1);
+    transform-origin: left center;
+  }
+}
+
+/* Tactile contact-sheet & carousel plate hover feedback */
+.card-plate {
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.24s ease,
+    background-color 0.24s ease,
+    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.card-plate h3 {
+  transition: color 0.24s ease;
+}
+
+@media (hover: hover) {
+  .card-plate:hover {
+    transform: translate3d(0, -6px, 0);
+    border-color: var(--color-paper-white);
+    background-color: rgba(224, 219, 206, 0.12);
+    box-shadow: 6px 6px 0 0 var(--color-vermilion);
+  }
+  .card-plate:hover h3 {
+    color: var(--color-lantern);
+  }
+  .card-plate:hover [data-btn-icon="diag"] {
+    transform: translate3d(2px, -2px, 0);
+  }
+}
+
+/* Header smart concealment on downward scroll */
+[data-site-header] {
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+[data-site-header][data-hidden="true"] {
+  transform: translate3d(0, -115%, 0);
 }
 
 @keyframes marquee {
@@ -64,28 +221,27 @@
   }
 }
 
-@keyframes mv-photo-zoom {
-  0% {
-    transform: scale(1.02) translate3d(0, 0, 0);
-  }
-  100% {
-    transform: scale(1.1) translate3d(-1.2%, -0.8%, 0);
-  }
-}
-
 @layer components {
   .bg-washi-texture {
     background-color: var(--color-washi);
-    background-image: url("/textures/washi-pattern.svg");
+    background-image: url("/textures/washi-pattern.webp");
     background-repeat: repeat;
-    background-size: 480px 480px;
+    background-size: 256px 256px;
   }
 
   .bg-vermilion-texture {
     background-color: var(--color-vermilion);
-    background-image: url("/textures/vermilion-grain.svg");
+    background-image: url("/textures/vermilion-grain.webp");
     background-repeat: repeat;
-    background-size: 480px 480px;
+    background-size: 256px 256px;
+  }
+
+  .bg-vermilion-deep {
+    background-color: #9e2208;
+    background-image: url("/textures/vermilion-grain.webp");
+    background-blend-mode: multiply;
+    background-repeat: repeat;
+    background-size: 256px 256px;
   }
 }
 
@@ -108,7 +264,7 @@
   transform: scaleY(-1);
 }
 
-/* Polygonal hero & editorial frame cuts (modeled after gran-burger.com) */
+/* Polygonal hero and editorial frame cuts */
 .clip-hero-left {
   clip-path: polygon(0% 96%, 0% 0%, 100% 0%, 82% 100%);
 }
@@ -148,7 +304,22 @@
   clip-path: polygon(0 0, 100% 5%, 97% 100%, 4% 96%);
 }
 
-/* Marquee & photo zoom opt-in for reduced-motion accessibility */
+/* Desktop-only character slant drop-shadow with tactile hover expansion (keeps mobile GPU scroll fast) */
+@media (min-width: 768px) {
+  .char-frame-wrap {
+    filter: drop-shadow(10px 10px 0 #c93412);
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), filter 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @media (hover: hover) {
+    .group:hover .char-frame-wrap {
+      transform: translate3d(0, -5px, 0);
+      filter: drop-shadow(15px 15px 0 #111111);
+    }
+  }
+}
+
+/* Marquee kinetic ticker opt-in for reduced-motion accessibility */
 .marquee-track {
   display: flex;
   width: max-content;
@@ -158,16 +329,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .marquee-track {
     animation: var(--animate-marquee);
-  }
-  .mv-photo-zoom {
-    animation: var(--animate-mv-photo-zoom);
-  }
-}
-
-@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
-  .chapters-stack-card {
-    position: sticky;
-    top: 0;
   }
 }
 
@@ -227,7 +388,6 @@ dialog::backdrop {
   backdrop-filter: blur(5px);
 }
 
-/* Discrete top-layer entry/exit animation (unscoped top-level rules) */
 dialog.editorial-dialog {
   opacity: 0;
   transform: translateY(16px) scale(0.98);
@@ -268,20 +428,9 @@ dialog.editorial-dialog[open]::backdrop {
   }
 }
 
-/* Ensure opening timeout & reduced-motion never leave elements hidden */
-html[data-opening-timeout] [data-opening-loader] {
-  display: none !important;
-}
-
-html[data-opening-timeout] [data-mv-card],
-html[data-opening-timeout] [data-mv-copy],
-html[data-opening-timeout] [data-reveal] {
-  opacity: 1 !important;
-  transform: none !important;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  [data-opening-loader] {
+  #curtain,
+  [data-brush-mobile-veil] {
     display: none !important;
   }
   [data-mv-card],
@@ -290,6 +439,21 @@ html[data-opening-timeout] [data-reveal] {
   [data-chapter-card] {
     opacity: 1 !important;
     transform: none !important;
+  }
+  .btn-ofuda,
+  .btn-ofuda::before,
+  .btn-ofuda [data-btn-icon],
+  .link-sumi,
+  .link-sumi::after,
+  .skip-link,
+  .char-frame-wrap,
+  [data-site-header] {
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  .btn-ofuda:hover,
+  .link-sumi:hover,
+  .group:hover .char-frame-wrap {
+    transform: none;
   }
   dialog.editorial-dialog,
   dialog.editorial-dialog::backdrop {

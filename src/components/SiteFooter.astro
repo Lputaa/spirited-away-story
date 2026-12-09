@@ -1,0 +1,70 @@
+---
+import { getStoryContent, type Locale } from '../data/story';
+
+interface Props {
+  lang?: Locale;
+  idHref?: string;
+  enHref?: string;
+}
+
+const {
+  lang = 'id',
+  idHref = '/',
+  enHref = '/en/',
+} = Astro.props;
+
+const { ui } = getStoryContent(lang);
+---
+
+<footer data-site-footer class="bg-sumi px-5 pt-14 pb-16 text-washi md:px-10">
+  <div class="mx-auto flex max-w-[1440px] flex-col justify-between gap-8 md:flex-row md:items-end">
+    <div>
+      <p class="font-display text-3xl tracking-wider text-paper-white">{ui.footer.title}</p>
+      <p class="mt-2 max-w-xl text-xs leading-relaxed text-washi/85">
+        {ui.footer.disclaimer}
+      </p>
+      <p class="mt-4 text-xs tracking-[0.14em] text-washi/90">
+        Developed by <span class="font-bold text-lantern">laputaa</span>
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-5">
+      <nav aria-label={ui.footer.navAriaLabel} class="flex flex-wrap gap-x-5 gap-y-2 text-xs font-bold tracking-[0.18em] uppercase">
+        {ui.footer.navLinks.map((link) => (
+          <a href={link.href} class="link-sumi min-h-11 py-2 text-washi hover:text-lantern md:min-h-9 md:py-1">
+            {link.label}
+          </a>
+        ))}
+      </nav>
+
+      <nav aria-label={ui.langSwitchLabel} class="flex items-center border border-washi/35 text-xs font-bold tracking-[0.18em] uppercase">
+        <a
+          href={idHref}
+          aria-current={lang === 'id' ? 'page' : undefined}
+          class={`btn-ofuda inline-flex min-h-11 items-center px-3.5 py-2 [--btn-hover-bg:var(--color-vermilion)] [--btn-hover-ink:var(--color-paper-white)] md:min-h-9 md:py-1 ${
+            lang === 'id' ? 'bg-lantern text-sumi' : 'text-washi'
+          }`}
+        >
+          ID
+        </a>
+        <a
+          href={enHref}
+          aria-current={lang === 'en' ? 'page' : undefined}
+          class={`btn-ofuda inline-flex min-h-11 items-center border-l border-washi/35 px-3.5 py-2 [--btn-hover-bg:var(--color-vermilion)] [--btn-hover-ink:var(--color-paper-white)] md:min-h-9 md:py-1 ${
+            lang === 'en' ? 'bg-lantern text-sumi' : 'text-washi'
+          }`}
+        >
+          EN
+        </a>
+      </nav>
+
+      <a
+        href="#top"
+        class="btn-ofuda inline-flex min-h-11 items-center gap-1.5 border border-lantern bg-sumi px-3.5 py-2 text-xs font-bold tracking-[0.18em] text-lantern uppercase [--btn-hover-bg:var(--color-lantern)] [--btn-hover-ink:var(--color-sumi)] md:min-h-9 md:py-1"
+      >
+        <span>{ui.quickNav.topLabel.replace(' ↑', '')}</span>
+        <span data-btn-icon="up" aria-hidden="true">↑</span>
+      </a>
+    </div>
+  </div>
+</footer>

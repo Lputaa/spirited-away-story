@@ -67,7 +67,7 @@ const STATE_FRAGMENT_SHADER = `
 
     vec2 p = v_uv * u_stateSize;
     vec2 pointerPx = u_pointer * u_stateSize;
-    float radius = min(u_stateSize.x, u_stateSize.y) * 0.42;
+    float radius = min(u_stateSize.x, u_stateSize.y) * 0.46;
     float realDistance = length(p - pointerPx) / radius;
 
     vec2 offset = (contourWarp(p) - contourWarp(pointerPx)) * (radius * 0.46);
@@ -130,24 +130,21 @@ const COMPOSITE_FRAGMENT_SHADER = `
     vec2 imageUV = coverUV(v_uv, u_view, u_imageSize);
     vec3 photo = texture2D(u_photo, imageUV).rgb;
 
-    // Procedural vermilion lacquer + subtle washi paper grain
     vec2 p = v_uv * vec2(720.0, 900.0);
     float c = cos(u_angle);
     float s = sin(u_angle);
     vec2 grain = vec2(c * p.x + s * p.y, -s * p.x + c * p.y);
 
     float paperFiber = noise(p * 0.25) * 0.06 + noise(grain / vec2(40.0, 4.0)) * 0.04;
-    vec3 lacquerBase = vec3(0.91, 0.267, 0.094); // #e84418
-    vec3 lacquerDeep = vec3(0.76, 0.18, 0.05);
+    vec3 lacquerBase = vec3(0.788, 0.204, 0.071);
+    vec3 lacquerDeep = vec3(0.64, 0.14, 0.04);
     vec3 lacquer = mix(lacquerDeep, lacquerBase, 0.55 + paperFiber * 3.0);
 
-    // Subtle sumi-ink inner border accent on the lacquer cover
     float borderX = smoothstep(0.04, 0.045, v_uv.x) * (1.0 - smoothstep(0.955, 0.96, v_uv.x));
     float borderY = smoothstep(0.032, 0.037, v_uv.y) * (1.0 - smoothstep(0.963, 0.968, v_uv.y));
     float innerFrame = 1.0 - borderX * borderY;
     lacquer = mix(lacquer, vec3(0.95, 0.77, 0.29), innerFrame * 0.35);
 
-    // Anisotropic dry-brush reveal mask driven by 16-bit FBO state
     float broad = noise(grain / vec2(105.0, 58.0) + 17.0);
     float patches = noise(grain / vec2(48.0, 19.0) + 39.0);
     float bristle = noise(grain / vec2(24.0, 2.0));
@@ -187,22 +184,11 @@ export function initBrushWebGL(
     return null;
   }
 
-  const gl = canvas.getContext('webgl', {
-    alpha: false,
-    antialias: false,
-    depth: false,
-    stencil: false,
-  });
+  const STATE_W = 240;
+  const STATE_H = 300;
 
-  if (!gl) {
-    canvas.hidden = true;
-    canvas.dataset.renderer = 'fallback';
-    return null;
-  }
-
-  const STATE_W = 360;
-  const STATE_H = 450;
-
+  let gl: WebGLRenderingContext | null = null;
+  let booted = false;
   let quadBuffer: WebGLBuffer | null = null;
   let stateProgram: WebGLProgram | null = null;
   let compositeProgram: WebGLProgram | null = null;
@@ -210,18 +196,40 @@ export function initBrushWebGL(
   let pingPong: [FboTarget, FboTarget] | null = null;
   let currentFbo = 0;
 
-  let rafId = 0;
+  let stateUniforms: {
+    u_previous: WebGLUniformLocation | null;
+    u_pointer: WebGLUniformLocation | null;
+    u_stateSize: WebGLUniformLocation | null;
+    u_active: WebGLUniformLocation | null;
+    u_forceReveal: WebGLUniformLocation | null;
+    u_dt: WebGLUniformLocation | null;
+    u_enter: WebGLUniformLocation | null;
+    u_leave: WebGLUniformLocation | null;
+  } | null = null;
+
+  let compositeUniforms: {
+    u_photo: WebGLUniformLocation | null;
+    u_state: WebGLUniformLocation | null;
+    u_view: WebGLUniformLocation | null;
+    u_imageSize: WebGLUniformLocation | null;
+    u_angle: WebGLUniformLocation | null;
+    u_roughness: WebGLUniformLocation | null;
+    u_streakResistance: WebGLUniformLocation | null;
+  } | null = null;
+
+  let ready = false;
   let lastTime = 0;
   let settleFrames = 0;
-  let isVisible = true;
+  let rafId = 0;
+  let isVisible = false;
   let contextLost = false;
   let destroyed = false;
-  let pointerActive = 0;
+  let pointerEngaged = false;
   let forceReveal = 0;
-  let pointer = { x: 0.5, y: 0.5 };
+  let pointer = { x: 0.50, y: 0.62 };
   let imageSize = {
-    width: Number(canvas.dataset.photoWidth) || 1600,
-    height: Number(canvas.dataset.photoHeight) || 900,
+    width: Number(canvas.dataset.photoWidth) || 760,
+    height: Number(canvas.dataset.photoHeight) || 428,
   };
 
   function compileShader(type: number, source: string): WebGLShader {
@@ -263,29 +271,12 @@ export function initBrushWebGL(
     gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_WRAP_T, gl!.CLAMP_TO_EDGE);
     gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MIN_FILTER, gl!.LINEAR);
     gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MAG_FILTER, gl!.LINEAR);
-    gl!.texImage2D(
-      gl!.TEXTURE_2D,
-      0,
-      gl!.RGBA,
-      STATE_W,
-      STATE_H,
-      0,
-      gl!.RGBA,
-      gl!.UNSIGNED_BYTE,
-      null
-    );
+    gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA, STATE_W, STATE_H, 0, gl!.RGBA, gl!.UNSIGNED_BYTE, null);
 
     const framebuffer = gl!.createFramebuffer()!;
     gl!.bindFramebuffer(gl!.FRAMEBUFFER, framebuffer);
-    gl!.framebufferTexture2D(
-      gl!.FRAMEBUFFER,
-      gl!.COLOR_ATTACHMENT0,
-      gl!.TEXTURE_2D,
-      texture,
-      0
-    );
+    gl!.framebufferTexture2D(gl!.FRAMEBUFFER, gl!.COLOR_ATTACHMENT0, gl!.TEXTURE_2D, texture, 0);
 
-    // Clear initial state to 0
     gl!.viewport(0, 0, STATE_W, STATE_H);
     gl!.clearColor(0, 0, 0, 1);
     gl!.clear(gl!.COLOR_BUFFER_BIT);
@@ -302,35 +293,35 @@ export function initBrushWebGL(
     gl!.vertexAttribPointer(loc, 2, gl!.FLOAT, false, 0, 0);
   }
 
-  function resizeCanvas() {
-    const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = Math.max(1, Math.round(rect.width * dpr));
-    const h = Math.max(1, Math.round(rect.height * dpr));
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-      settleFrames = 30;
-      scheduleRender();
-    }
-  }
-
-  function scheduleRender() {
-    if (rafId || destroyed || contextLost || !isVisible || document.hidden) return;
-    lastTime = performance.now();
-    rafId = requestAnimationFrame(renderFrame);
-  }
-
-  function renderFrame(now: number) {
-    rafId = 0;
-    if (destroyed || contextLost || !gl || !stateProgram || !compositeProgram || !pingPong || !photoTexture) {
+  function renderFrame(nowMs: number) {
+    if (
+      !ready ||
+      destroyed ||
+      contextLost ||
+      !isVisible ||
+      document.hidden ||
+      !gl ||
+      !stateProgram ||
+      !compositeProgram ||
+      !stateUniforms ||
+      !compositeUniforms ||
+      !pingPong ||
+      !photoTexture ||
+      settleFrames <= 0
+    ) {
+      lastTime = nowMs;
       return;
     }
 
-    const dt = Math.min(64, Math.max(1, now - lastTime));
-    lastTime = now;
+    settleFrames--;
 
-    // 1. Update ping-pong state FBO
+    const dt = Math.min(64, Math.max(1, nowMs - lastTime));
+    lastTime = nowMs;
+
+    const px = pointerEngaged ? pointer.x : 0.50;
+    const py = pointerEngaged ? pointer.y : 0.62;
+    const active = pointerEngaged ? 1.0 : 0.88;
+
     const nextFbo = 1 - currentFbo;
     gl.bindFramebuffer(gl.FRAMEBUFFER, pingPong[nextFbo].framebuffer);
     gl.viewport(0, 0, STATE_W, STATE_H);
@@ -338,67 +329,102 @@ export function initBrushWebGL(
 
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, pingPong[currentFbo].texture);
-    gl.uniform1i(gl.getUniformLocation(stateProgram, 'u_previous'), 0);
-    gl.uniform2f(gl.getUniformLocation(stateProgram, 'u_pointer'), pointer.x, pointer.y);
-    gl.uniform2f(gl.getUniformLocation(stateProgram, 'u_stateSize'), STATE_W, STATE_H);
-    gl.uniform1f(gl.getUniformLocation(stateProgram, 'u_active'), pointerActive);
-    gl.uniform1f(gl.getUniformLocation(stateProgram, 'u_forceReveal'), forceReveal);
-    gl.uniform1f(gl.getUniformLocation(stateProgram, 'u_dt'), dt);
-    gl.uniform1f(gl.getUniformLocation(stateProgram, 'u_enter'), 160);
-    gl.uniform1f(gl.getUniformLocation(stateProgram, 'u_leave'), 420);
+    gl.uniform1i(stateUniforms.u_previous, 0);
+    gl.uniform2f(stateUniforms.u_pointer, px, py);
+    gl.uniform2f(stateUniforms.u_stateSize, STATE_W, STATE_H);
+    gl.uniform1f(stateUniforms.u_active, active);
+    gl.uniform1f(stateUniforms.u_forceReveal, forceReveal);
+    gl.uniform1f(stateUniforms.u_dt, dt);
+    gl.uniform1f(stateUniforms.u_enter, 170);
+    gl.uniform1f(stateUniforms.u_leave, 440);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
     currentFbo = nextFbo;
 
-    // 2. Composite lacquer + photo onto visible canvas
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, canvas.width, canvas.height);
     bindQuad(compositeProgram);
 
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, photoTexture);
-    gl.uniform1i(gl.getUniformLocation(compositeProgram, 'u_photo'), 1);
+    gl.uniform1i(compositeUniforms.u_photo, 1);
 
     gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D, pingPong[currentFbo].texture);
-    gl.uniform1i(gl.getUniformLocation(compositeProgram, 'u_state'), 2);
+    gl.uniform1i(compositeUniforms.u_state, 2);
 
-    gl.uniform2f(gl.getUniformLocation(compositeProgram, 'u_view'), canvas.width, canvas.height);
-    gl.uniform2f(gl.getUniformLocation(compositeProgram, 'u_imageSize'), imageSize.width, imageSize.height);
-    gl.uniform1f(gl.getUniformLocation(compositeProgram, 'u_angle'), 0.478);
-    gl.uniform1f(gl.getUniformLocation(compositeProgram, 'u_roughness'), 20.0);
-    gl.uniform1f(gl.getUniformLocation(compositeProgram, 'u_streakResistance'), 0.16);
+    gl.uniform2f(compositeUniforms.u_view, canvas.width, canvas.height);
+    gl.uniform2f(compositeUniforms.u_imageSize, imageSize.width, imageSize.height);
+    gl.uniform1f(compositeUniforms.u_angle, 0.478);
+    gl.uniform1f(compositeUniforms.u_roughness, 20.0);
+    gl.uniform1f(compositeUniforms.u_streakResistance, 0.16);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
 
-    if (pointerActive > 0 || settleFrames > 0) {
-      if (settleFrames > 0) settleFrames--;
-      rafId = requestAnimationFrame(renderFrame);
+  const frame = (nowMs: number) => {
+    rafId = 0;
+    renderFrame(nowMs);
+    if (settleFrames > 0 && isVisible && !destroyed && !contextLost && !document.hidden) {
+      rafId = requestAnimationFrame(frame);
+    }
+  };
+
+  function scheduleTick() {
+    if (!rafId && ready && !destroyed && !contextLost && isVisible && !document.hidden && settleFrames > 0) {
+      rafId = requestAnimationFrame(frame);
+    }
+  }
+
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(1, Math.round(rect.width));
+    const h = Math.max(1, Math.round(rect.height));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+      settleFrames = Math.max(settleFrames, 24);
+      scheduleTick();
     }
   }
 
   function setupScene(img: HTMLImageElement) {
-    if (destroyed) return;
+    if (destroyed || !gl) return;
     try {
-      quadBuffer = gl!.createBuffer();
-      gl!.bindBuffer(gl!.ARRAY_BUFFER, quadBuffer);
-      gl!.bufferData(
-        gl!.ARRAY_BUFFER,
-        new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
-        gl!.STATIC_DRAW
-      );
+      quadBuffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
 
       stateProgram = linkProgram(STATE_FRAGMENT_SHADER);
       compositeProgram = linkProgram(COMPOSITE_FRAGMENT_SHADER);
+      stateUniforms = {
+        u_previous: gl.getUniformLocation(stateProgram, 'u_previous'),
+        u_pointer: gl.getUniformLocation(stateProgram, 'u_pointer'),
+        u_stateSize: gl.getUniformLocation(stateProgram, 'u_stateSize'),
+        u_active: gl.getUniformLocation(stateProgram, 'u_active'),
+        u_forceReveal: gl.getUniformLocation(stateProgram, 'u_forceReveal'),
+        u_dt: gl.getUniformLocation(stateProgram, 'u_dt'),
+        u_enter: gl.getUniformLocation(stateProgram, 'u_enter'),
+        u_leave: gl.getUniformLocation(stateProgram, 'u_leave'),
+      };
+      compositeUniforms = {
+        u_photo: gl.getUniformLocation(compositeProgram, 'u_photo'),
+        u_state: gl.getUniformLocation(compositeProgram, 'u_state'),
+        u_view: gl.getUniformLocation(compositeProgram, 'u_view'),
+        u_imageSize: gl.getUniformLocation(compositeProgram, 'u_imageSize'),
+        u_angle: gl.getUniformLocation(compositeProgram, 'u_angle'),
+        u_roughness: gl.getUniformLocation(compositeProgram, 'u_roughness'),
+        u_streakResistance: gl.getUniformLocation(compositeProgram, 'u_streakResistance'),
+      };
       pingPong = [createFboTarget(), createFboTarget()];
 
-      photoTexture = gl!.createTexture();
-      gl!.bindTexture(gl!.TEXTURE_2D, photoTexture);
-      gl!.pixelStorei(gl!.UNPACK_FLIP_Y_WEBGL, false);
-      gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_WRAP_S, gl!.CLAMP_TO_EDGE);
-      gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_WRAP_T, gl!.CLAMP_TO_EDGE);
-      gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MIN_FILTER, gl!.LINEAR);
-      gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MAG_FILTER, gl!.LINEAR);
-      gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA, gl!.RGBA, gl!.UNSIGNED_BYTE, img);
+      photoTexture = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, photoTexture);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
 
       imageSize = {
         width: img.naturalWidth || imageSize.width,
@@ -408,73 +434,15 @@ export function initBrushWebGL(
       canvas.hidden = false;
       canvas.dataset.renderer = 'webgl';
       resizeCanvas();
-
-      // Brief gentle center peek on initialization so interactivity is immediately clear
-      pointer = { x: 0.5, y: 0.46 };
-      pointerActive = 1;
-      settleFrames = 42;
-      scheduleRender();
-      window.setTimeout(() => {
-        if (!destroyed && pointerActive === 1 && forceReveal === 0) {
-          pointerActive = 0;
-          settleFrames = 36;
-          scheduleRender();
-        }
-      }, 650);
+      lastTime = performance.now();
+      settleFrames = 32;
+      ready = true;
+      scheduleTick();
     } catch {
       canvas.hidden = true;
       canvas.dataset.renderer = 'fallback';
     }
   }
-
-  function updatePointer(clientX: number, clientY: number) {
-    const rect = canvas.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    pointer = {
-      x: Math.min(1, Math.max(0, (clientX - rect.left) / rect.width)),
-      y: Math.min(1, Math.max(0, (clientY - rect.top) / rect.height)),
-    };
-    pointerActive = 1;
-    settleFrames = 36;
-    scheduleRender();
-  }
-
-  const onPointerMove = (e: PointerEvent) => updatePointer(e.clientX, e.clientY);
-  const onPointerDown = (e: PointerEvent) => updatePointer(e.clientX, e.clientY);
-  const onPointerLeave = () => {
-    pointerActive = 0;
-    settleFrames = 36;
-    scheduleRender();
-  };
-  const onContextLost = (e: Event) => {
-    e.preventDefault();
-    contextLost = true;
-  };
-  const onContextRestored = () => {
-    contextLost = false;
-    loadPhotoAndStart();
-  };
-
-  const resizeObserver = new ResizeObserver(resizeCanvas);
-  resizeObserver.observe(canvas);
-
-  const intersectionObserver = new IntersectionObserver(
-    (entries) => {
-      isVisible = entries.some((entry) => entry.isIntersecting);
-      if (isVisible) {
-        settleFrames = 12;
-        scheduleRender();
-      }
-    },
-    { threshold: 0.05 }
-  );
-  intersectionObserver.observe(canvas);
-
-  canvas.addEventListener('pointermove', onPointerMove);
-  canvas.addEventListener('pointerdown', onPointerDown);
-  canvas.addEventListener('pointerleave', onPointerLeave);
-  canvas.addEventListener('webglcontextlost', onContextLost);
-  canvas.addEventListener('webglcontextrestored', onContextRestored);
 
   function loadPhotoAndStart() {
     const img = new Image();
@@ -487,27 +455,133 @@ export function initBrushWebGL(
     img.src = photoSrc!;
   }
 
-  loadPhotoAndStart();
+  function boot() {
+    if (booted || destroyed) return;
+    booted = true;
+    gl = canvas.getContext('webgl', {
+      alpha: false,
+      antialias: false,
+      depth: false,
+      stencil: false,
+    });
+    if (!gl) {
+      canvas.hidden = true;
+      canvas.dataset.renderer = 'fallback';
+      return;
+    }
+    loadPhotoAndStart();
+  }
+
+  function updatePointer(clientX: number, clientY: number) {
+    boot();
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    pointer = {
+      x: Math.min(1, Math.max(0, (clientX - rect.left) / rect.width)),
+      y: Math.min(1, Math.max(0, (clientY - rect.top) / rect.height)),
+    };
+    pointerEngaged = true;
+    settleFrames = 26;
+    scheduleTick();
+  }
+
+  const onPointerMove = (e: PointerEvent) => updatePointer(e.clientX, e.clientY);
+  const onPointerDown = (e: PointerEvent) => updatePointer(e.clientX, e.clientY);
+  const onPointerLeave = () => {
+    pointerEngaged = false;
+    settleFrames = 32;
+    scheduleTick();
+  };
+  const onContextLost = (e: Event) => {
+    e.preventDefault();
+    contextLost = true;
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  };
+  const onContextRestored = () => {
+    contextLost = false;
+    loadPhotoAndStart();
+  };
+  const onVisibilityChange = () => {
+    if (!document.hidden && isVisible && settleFrames > 0) {
+      lastTime = performance.now();
+      scheduleTick();
+    }
+  };
+
+  const resizeObserver = new ResizeObserver(resizeCanvas);
+  resizeObserver.observe(canvas);
+
+  const bootObserver = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        boot();
+        bootObserver.disconnect();
+      }
+    },
+    { rootMargin: '240px 0px', threshold: 0.01 }
+  );
+  bootObserver.observe(canvas);
+
+  const intersectionObserver = new IntersectionObserver(
+    (entries) => {
+      const nowVisible = entries.some((entry) => entry.isIntersecting);
+      if (nowVisible && !isVisible) {
+        boot();
+        settleFrames = Math.max(settleFrames, 32);
+      }
+      isVisible = nowVisible;
+      if (nowVisible) {
+        lastTime = performance.now();
+        scheduleTick();
+      }
+    },
+    { threshold: 0.05 }
+  );
+  intersectionObserver.observe(canvas);
+
+  canvas.addEventListener('pointermove', onPointerMove);
+  canvas.addEventListener('pointerdown', onPointerDown);
+  canvas.addEventListener('pointerleave', onPointerLeave);
+  canvas.addEventListener('webglcontextlost', onContextLost);
+  canvas.addEventListener('webglcontextrestored', onContextRestored);
+  document.addEventListener('visibilitychange', onVisibilityChange);
+
+  // Immediately inspect visibility in case canvas is already scrolled into view on load
+  const rect = canvas.getBoundingClientRect();
+  if (rect.height > 0 && rect.top < window.innerHeight + 240 && rect.bottom > -240) {
+    boot();
+    isVisible = rect.top < window.innerHeight && rect.bottom > 0;
+  }
 
   return {
     setForceReveal(reveal: boolean) {
+      boot();
       forceReveal = reveal ? 1 : 0;
-      settleFrames = 45;
-      scheduleRender();
+      settleFrames = 38;
+      lastTime = performance.now();
+      scheduleTick();
     },
     isRevealed() {
       return forceReveal > 0.5;
     },
     destroy() {
       destroyed = true;
-      if (rafId) cancelAnimationFrame(rafId);
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
       resizeObserver.disconnect();
+      bootObserver.disconnect();
       intersectionObserver.disconnect();
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointerleave', onPointerLeave);
       canvas.removeEventListener('webglcontextlost', onContextLost);
       canvas.removeEventListener('webglcontextrestored', onContextRestored);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     },
   };
 }

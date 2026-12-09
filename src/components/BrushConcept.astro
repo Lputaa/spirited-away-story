@@ -12,7 +12,8 @@ const { ui, brushFeature } = getStoryContent(lang);
 const optimizedBrushPhoto = await getImage({
   src: brushFeature.image,
   format: 'webp',
-  width: 1600,
+  width: 760,
+  quality: 66,
 });
 ---
 
@@ -20,13 +21,13 @@ const optimizedBrushPhoto = await getImage({
   id="concept"
   data-concept
   aria-labelledby="concept-heading"
-  class="relative overflow-hidden bg-washi-texture py-20 md:py-32"
+  class="relative scroll-mt-24 overflow-hidden bg-washi-texture py-20 md:py-32"
 >
-  <!-- Decorative Torn Paper Seam from Hero -->
+  <!-- Architectural Lacquer Hairline Rule from Hero -->
   <div
     data-mv-tear-lower
     aria-hidden="true"
-    class="paper-tear-mask-bottom pointer-events-none absolute inset-x-0 -top-1 h-10 bg-sumi/90 md:h-14"
+    class="pointer-events-none absolute inset-x-0 top-0 h-2 border-b-2 border-sumi bg-vermilion"
   ></div>
 
   <div class="mx-auto grid max-w-[1440px] grid-cols-1 items-center gap-10 px-5 md:grid-cols-12 md:gap-12 md:px-10">
@@ -35,6 +36,7 @@ const optimizedBrushPhoto = await getImage({
       <div class="relative">
         <div
           data-brush-surface
+          data-cursor="brush"
           class="relative aspect-[4/5] w-full overflow-hidden border-2 border-sumi bg-vermilion shadow-[12px_12px_0_0_#111111]"
         >
           <!-- Static Image Fallback -->
@@ -48,7 +50,7 @@ const optimizedBrushPhoto = await getImage({
             class="absolute inset-0 size-full object-cover"
           />
 
-          <!-- Dry-Brush Reveal Canvas -->
+          <!-- Dry-Brush Reveal Canvas (Desktop) -->
           <canvas
             data-brush-canvas
             data-photo-src={optimizedBrushPhoto.src}
@@ -56,18 +58,33 @@ const optimizedBrushPhoto = await getImage({
             data-photo-height={optimizedBrushPhoto.attributes.height}
             data-renderer="pending"
             aria-hidden="true"
-            class="absolute inset-0 size-full cursor-crosshair touch-pan-y md:touch-none"
+            class="hidden md:block absolute inset-0 size-full cursor-crosshair touch-pan-y md:touch-none"
           ></canvas>
 
-          <!-- Tactile Corner Tag -->
+          <!-- Mobile GPU-Composited Vermilion Lacquer Veil (zero WebGL scroll cost on touch devices) -->
+          <div
+            data-brush-mobile-veil
+            aria-hidden="true"
+            class="pointer-events-none absolute inset-0 bg-vermilion-texture transition-opacity duration-500 ease-out md:hidden"
+            style="-webkit-mask-image: radial-gradient(circle 42% at 54% 44%, transparent 0%, transparent 56%, black 86%); mask-image: radial-gradient(circle 42% at 54% 44%, transparent 0%, transparent 56%, black 86%);"
+          ></div>
+
+          <!-- Tactile Corner Tags -->
           <div class="pointer-events-none absolute top-4 left-4 z-10 border border-sumi bg-paper-white/95 px-3 py-1 text-[11px] font-bold tracking-[0.2em] text-sumi uppercase">
             {ui.brush.cornerTag}
           </div>
+          <span
+            lang="ja"
+            aria-hidden="true"
+            class="pointer-events-none absolute right-4 bottom-4 z-10 border border-lantern/70 bg-sumi/90 px-2.5 py-1 font-serif text-xs font-bold tracking-[0.2em] text-lantern"
+          >
+            朱漆 · 境界
+          </span>
         </div>
 
         <!-- Keyboard & Touch Accessible Reveal Control -->
         <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <p class="text-xs font-medium tracking-wide text-sumi/75">
+          <p class="text-xs font-medium tracking-wide text-sumi/80">
             {brushFeature.caption}
           </p>
           <button
@@ -75,9 +92,10 @@ const optimizedBrushPhoto = await getImage({
             data-brush-reveal-toggle
             data-label-open={ui.brush.openLabel}
             data-label-close={ui.brush.closeLabel}
-            class="inline-flex min-h-11 cursor-pointer items-center border-2 border-sumi bg-paper-white px-4 py-2 text-xs font-bold tracking-[0.16em] text-sumi uppercase shadow-[4px_4px_0_0_#111111] transition-colors hover:bg-vermilion hover:text-paper-white"
+            class="btn-ofuda inline-flex min-h-11 cursor-pointer items-center gap-2 border-2 border-sumi bg-paper-white px-4 py-2 text-xs font-bold tracking-[0.16em] text-sumi uppercase shadow-[4px_4px_0_0_#111111] [--btn-hover-bg:var(--color-vermilion)] [--btn-hover-ink:var(--color-paper-white)]"
           >
-            {ui.brush.openLabel}
+            <span>{ui.brush.openLabel}</span>
+            <span data-btn-icon="right" aria-hidden="true">→</span>
           </button>
         </div>
       </div>
@@ -85,23 +103,23 @@ const optimizedBrushPhoto = await getImage({
 
     <!-- Narrative Copy Column -->
     <div class="md:col-span-6 lg:col-span-6">
-      <p lang="ja" class="font-serif text-sm font-bold tracking-[0.28em] text-vermilion">
+      <p lang="ja" class="font-serif text-sm font-bold tracking-[0.28em] text-vermilion-ink">
         {brushFeature.kanjiEyebrow}
       </p>
 
       <h2
         id="concept-heading"
         data-reveal
-        class="mt-3 font-display text-[clamp(2.4rem,5.5vw,4.8rem)] leading-[0.94] tracking-tight text-sumi uppercase"
+        class="mt-3 font-display text-[clamp(2.4rem,5.5vw,4.8rem)] leading-[1.06] tracking-tight text-sumi uppercase md:leading-[0.94]"
       >
         {brushFeature.heading}
       </h2>
 
-      <figure class="mt-7 border-l-4 border-vermilion bg-paper-white/80 p-5 shadow-sm">
+      <figure class="mt-7 border-l-4 border-vermilion bg-paper-white/90 p-5 shadow-sm">
         <blockquote lang="ja" class="font-serif text-lg leading-relaxed font-bold text-sumi md:text-xl">
           {brushFeature.japaneseQuote}
         </blockquote>
-        <figcaption class="mt-2 text-sm leading-relaxed text-sumi/80">
+        <figcaption class="mt-2 text-sm leading-relaxed text-sumi/85">
           {brushFeature.japaneseQuoteMeaning}
         </figcaption>
       </figure>

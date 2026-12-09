@@ -1,15 +1,17 @@
 ---
+import { getImage } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import OpeningLoader from './OpeningLoader.astro';
+import SiteHeader from './SiteHeader.astro';
 import HeroStage from './HeroStage.astro';
 import BrushConcept from './BrushConcept.astro';
 import StoryChapters from './StoryChapters.astro';
 import CharacterShowcase from './CharacterShowcase.astro';
 import SceneCarousel from './SceneCarousel.astro';
 import ArchiveFooter from './ArchiveFooter.astro';
-import QuickNav from './QuickNav.astro';
+import SiteFooter from './SiteFooter.astro';
 import NavDialog from './NavDialog.astro';
 import SceneLightbox from './SceneLightbox.astro';
+import ChapterDialog from './ChapterDialog.astro';
 import { getStoryContent, type Locale } from '../data/story';
 
 interface Props {
@@ -17,7 +19,23 @@ interface Props {
 }
 
 const { lang = 'id' } = Astro.props;
-const { meta } = getStoryContent(lang);
+const { meta, heroPanels } = getStoryContent(lang);
+const canonicalPath = lang === 'en' ? '/en/' : '/';
+
+const [lcp560, lcp720] = await Promise.all([
+  getImage({
+    src: heroPanels[1].frames[0].image,
+    format: 'webp',
+    width: 560,
+    quality: 56,
+  }),
+  getImage({
+    src: heroPanels[1].frames[0].image,
+    format: 'webp',
+    width: 720,
+    quality: 56,
+  }),
+]);
 ---
 
 <BaseLayout
@@ -25,9 +43,15 @@ const { meta } = getStoryContent(lang);
   title={meta.title}
   description={meta.description}
   ogLocale={meta.ogLocale}
+  canonicalPath={canonicalPath}
+  alternateIdPath="/"
+  alternateEnPath="/en/"
+  preloadImage={lcp560.src}
+  preloadImageSrcSet={`${lcp560.src} 560w, ${lcp720.src} 720w`}
+  preloadImageSizes="(max-width: 767px) 68vw, 42vw"
 >
-  <OpeningLoader />
-  <main>
+  <SiteHeader lang={lang} pageKind="story" idHref="/" enHref="/en/" />
+  <main id="main" tabindex="-1">
     <HeroStage lang={lang} />
     <BrushConcept lang={lang} />
     <StoryChapters lang={lang} />
@@ -35,7 +59,8 @@ const { meta } = getStoryContent(lang);
     <SceneCarousel lang={lang} />
     <ArchiveFooter lang={lang} />
   </main>
-  <QuickNav lang={lang} />
-  <NavDialog lang={lang} />
+  <SiteFooter lang={lang} idHref="/" enHref="/en/" />
+  <NavDialog lang={lang} idHref="/" enHref="/en/" />
   <SceneLightbox lang={lang} />
+  <ChapterDialog lang={lang} />
 </BaseLayout>

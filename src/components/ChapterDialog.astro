@@ -1,0 +1,116 @@
+---
+import { getStoryContent, type Locale } from '../data/story';
+
+interface Props {
+  lang?: Locale;
+}
+
+const { lang = 'id' } = Astro.props;
+const { ui, storyActs } = getStoryContent(lang);
+const firstAct = storyActs[0];
+const prevLabel = lang === 'en' ? 'Previous act' : 'Babak sebelumnya';
+const nextLabel = lang === 'en' ? 'Next act' : 'Babak berikutnya';
+---
+
+<dialog
+  id="chapter-dialog"
+  class="editorial-dialog w-[min(94vw,860px)]"
+  closedby="any"
+  aria-labelledby="chapter-dialog-title"
+>
+  <div class="max-h-[88svh] overflow-y-auto border-2 border-washi/30 bg-sumi p-5 text-washi shadow-2xl md:p-7">
+    <div class="flex flex-wrap items-start justify-between gap-4 border-b border-washi/20 pb-4">
+      <div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span
+            data-chapter-modal-part
+            class="bg-lantern px-2 py-0.5 font-display text-sm leading-tight tracking-wider text-sumi uppercase"
+          >
+            {ui.chapters.partPrefix} {firstAct.number}
+          </span>
+          <span
+            data-chapter-modal-counter
+            class="text-[11px] font-bold tracking-[0.18em] text-lantern uppercase"
+          >
+            01 / 0{storyActs.length}
+          </span>
+          <span
+            data-chapter-modal-subtitle
+            class="text-[11px] font-bold tracking-[0.16em] text-paper-white/85 uppercase"
+          >
+            {firstAct.subtitle}
+          </span>
+        </div>
+
+        <h2
+          id="chapter-dialog-title"
+          data-chapter-modal-title
+          class="mt-2 font-display text-2xl tracking-wide text-paper-white uppercase md:text-4xl"
+        >
+          {firstAct.title}
+        </h2>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          data-chapter-modal-prev
+          aria-label={prevLabel}
+          class="btn-ofuda inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center border border-washi/40 px-3 py-2 text-xs font-bold tracking-[0.16em] text-paper-white uppercase [--btn-hover-bg:var(--color-vermilion)] [--btn-hover-ink:var(--color-paper-white)]"
+        >
+          <span data-btn-icon="left" aria-hidden="true">←</span>
+        </button>
+        <button
+          type="button"
+          data-chapter-modal-next
+          aria-label={nextLabel}
+          class="btn-ofuda inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center border border-washi/40 px-3 py-2 text-xs font-bold tracking-[0.16em] text-paper-white uppercase [--btn-hover-bg:var(--color-vermilion)] [--btn-hover-ink:var(--color-paper-white)]"
+        >
+          <span data-btn-icon="right" aria-hidden="true">→</span>
+        </button>
+
+        <form method="dialog">
+          <button
+            type="submit"
+            value="close"
+            autofocus
+            class="btn-ofuda inline-flex min-h-11 cursor-pointer items-center border border-lantern bg-lantern px-4 py-2 text-xs font-bold tracking-[0.2em] text-sumi uppercase [--btn-hover-bg:var(--color-paper-white)] [--btn-hover-ink:var(--color-sumi)]"
+          >
+            {ui.lightbox.closeLabel}
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <div class="mt-4 overflow-hidden border border-washi/15 bg-black">
+      <img
+        data-chapter-modal-img
+        hidden
+        width="1280"
+        height="720"
+        alt=""
+        class="max-h-[38svh] w-full object-cover"
+      />
+    </div>
+
+    <div class="mt-5 grid gap-4 md:grid-cols-[1fr_auto] md:items-start">
+      <div>
+        <p
+          data-chapter-modal-body
+          class="text-sm leading-relaxed text-washi/95 md:text-base md:leading-relaxed"
+        ></p>
+        <blockquote
+          data-chapter-modal-quote
+          class="mt-4 border-l-2 border-lantern pl-3.5 font-serif text-sm italic text-lantern md:text-base"
+        ></blockquote>
+      </div>
+
+      <span
+        lang="ja"
+        data-chapter-modal-kanji
+        aria-hidden="true"
+        class="hidden font-serif text-5xl leading-none font-bold text-paper-white/20 select-none md:block"
+      ></span>
+    </div>
+  </div>
+</dialog>

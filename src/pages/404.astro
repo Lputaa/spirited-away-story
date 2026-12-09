@@ -1,0 +1,105 @@
+---
+import { Image } from 'astro:assets';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import NavDialog from '../components/NavDialog.astro';
+import chihiro043 from '../assets/stills/chihiro043.jpg';
+---
+
+<BaseLayout
+  lang="id"
+  title="404 Stasiun Keenam · Spirited Away"
+  description="Jalur kereta laut yang Anda cari tidak ditemukan di peta Aburaya. Kembali ke cerita utama Spirited Away."
+  ogLocale="id_ID"
+  canonicalPath="/404.html"
+  alternateIdPath="/"
+  alternateEnPath="/en/"
+  robots="noindex"
+>
+  <SiteHeader lang="id" pageKind="not-found" idHref="/" enHref="/en/" />
+
+  <main
+    id="main"
+    tabindex="-1"
+    class="relative flex min-h-[calc(100svh-12rem)] flex-col justify-between overflow-hidden bg-sumi pt-24 pb-12 text-washi md:pt-32 md:pb-16"
+  >
+    <div class="relative z-10 mx-auto w-full max-w-[1440px] px-5 md:px-10">
+      <div class="max-w-3xl border-l-4 border-vermilion pl-6 md:pl-8">
+        <p lang="ja" class="font-serif text-sm font-bold tracking-[0.28em] text-lantern">
+          第六番目の駅 · ERROR 404
+        </p>
+
+        <h1 class="mt-3 font-display text-[clamp(2.8rem,9vw,7.4rem)] leading-[1.06] tracking-tight text-paper-white uppercase md:leading-[0.9]">
+          STASIUN KEENAM TIDAK DITEMUKAN
+        </h1>
+
+        <p class="mt-5 text-base leading-relaxed text-washi/90 md:text-lg">
+          Rel kereta satu arah yang Anda tuju sedang tenggelam di bawah permukaan air laut. Pilih rute resmi di bawah ini untuk kembali ke depan terowongan Aburaya.
+        </p>
+
+        <div class="mt-7 flex flex-wrap gap-3">
+          <a
+            href="/"
+            data-astro-reload
+            class="btn-ofuda inline-flex min-h-11 items-center gap-2 border-2 border-lantern bg-vermilion px-5 py-3 text-xs font-bold tracking-[0.18em] text-paper-white uppercase shadow-[4px_4px_0_0_#f2c549] [--btn-hover-bg:var(--color-lantern)] [--btn-hover-ink:var(--color-sumi)]"
+          >
+            <span data-btn-icon="left" aria-hidden="true">←</span>
+            <span>Kembali ke Cerita (ID)</span>
+          </a>
+
+          <a
+            href="/en/"
+            data-astro-reload
+            class="btn-ofuda inline-flex min-h-11 items-center gap-2 border-2 border-washi bg-paper-white px-5 py-3 text-xs font-bold tracking-[0.18em] text-sumi uppercase shadow-[4px_4px_0_0_#c93412] [--btn-hover-bg:var(--color-lantern)] [--btn-hover-ink:var(--color-sumi)]"
+          >
+            <span>Return to Story (EN)</span>
+            <span data-btn-icon="right" aria-hidden="true">→</span>
+          </a>
+
+          <a
+            href="/archive/"
+            data-astro-reload
+            class="btn-ofuda inline-flex min-h-11 items-center gap-2 border border-washi/45 bg-sumi px-5 py-3 text-xs font-bold tracking-[0.18em] text-paper-white uppercase [--btn-hover-bg:var(--color-vermilion)] [--btn-hover-ink:var(--color-paper-white)]"
+          >
+            <span>Buka Arsip Visual</span>
+            <span data-btn-icon="right" aria-hidden="true">→</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Composed Sixth Station Horizon Strip -->
+    <div class="relative z-10 mx-auto mt-10 w-full max-w-[1440px] px-5 md:px-10">
+      <div class="overflow-hidden border-2 border-sea/45 bg-sumi shadow-[8px_8px_0_0_#c93412]">
+        <div class="relative aspect-[21/7] max-h-52 w-full overflow-hidden md:aspect-[24/5]">
+          <Image
+            src={chihiro043}
+            format="webp"
+            widths={[480, 760]}
+            quality={62}
+            sizes="92vw"
+            alt="Kereta laut meluncur di atas permukaan air yang tenang menuju Stasiun Keenam"
+            width={chihiro043.width}
+            height={chihiro043.height}
+            loading="eager"
+            fetchpriority="high"
+            decoding="async"
+            class="size-full object-cover object-[50%_62%] opacity-65"
+          />
+          <div
+            aria-hidden="true"
+            class="pointer-events-none absolute inset-0 bg-gradient-to-r from-sumi/85 via-sumi/25 to-sumi/75"
+          ></div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-sea/35 bg-sumi px-4 py-2.5 text-[11px] font-bold tracking-[0.2em] text-sea uppercase">
+          <span>SIXTH STATION · STASIUN KEENAM</span>
+          <span lang="ja" class="font-serif text-lantern">片道切符 · ONE-WAY SEA RAIL</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <SiteFooter lang="id" idHref="/" enHref="/en/" />
+  <NavDialog lang="id" idHref="/" enHref="/en/" />
+</BaseLayout>

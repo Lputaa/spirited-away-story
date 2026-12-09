@@ -1,0 +1,35 @@
+@font-face {
+  font-family: 'Anton';
+  src: url('/fonts/anton-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('/fonts/plus-jakarta-sans-400_700-normal.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Shippori Mincho';
+  src: url('/fonts/shippori-mincho-500-jp.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+3002, U+3005, U+300c-300d, U+3042, U+3044, U+304a, U+304d-3058, U+305b-305c, U+305f-3060, U+3063-306b, U+306e-3070, U+3082, U+308c, U+3099, U+30a4, U+30aa-30ac, U+30af-30b0, U+30b7-30ba, U+30bf-30c0, U+30ca, U+30cf-30d0, U+30db-30dc, U+30e9-30ea, U+30ef, U+30f3, U+30f7, U+30fc, U+4e00, U+4e0a, U+4e3b, U+4e94, U+4eba, U+4f5c, U+4f7f, U+516d, U+51fa, U+5207, U+521d, U+5225, U+5343, U+539f, U+53a8, U+53f0, U+540d, U+548c, U+54c1, U+56f2, U+5834, U+5883, U+58f0, U+5915, U+5927, U+5a46, U+5ba4, U+5c0b, U+5c0e-5c0f, U+5c4b, U+5d50, U+5ddd, U+5e30, U+5e38, U+5e55, U+5e83, U+5e8f, U+5ea6, U+5f15, U+5fd8, U+601d, U+61b6, U+623f, U+6599, U+65e5, U+666f, U+66ae, U+6731, U+675f, U+6839, U+6b53, U+6c34, U+6cb9, U+6d0b, U+6d77, U+6e6f, U+6f06, U+7121, U+723a, U+7247, U+7269, U+73c0, U+7425, U+7531, U+754c, U+756a, U+767b, U+767d, U+76ee, U+795e, U+7b26, U+7b2c, U+7bc4, U+7d04, U+81ea, U+82b3, U+837b, U+8a18, U+8b58, U+8cc7, U+8d8a, U+901f, U+9053, U+9084, U+91ce, U+91dc, U+9332, U+9593, U+96a0, U+96a7, U+96c6, U+9762, U+9854, U+98a8, U+9952, U+99c5, U+ff08-ff09;
+}
+
+@font-face {
+  font-family: 'Shippori Mincho';
+  src: url('/fonts/shippori-mincho-700-jp.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+3002, U+3005, U+300c-300d, U+3042, U+3044, U+304a, U+304d-3058, U+305b-305c, U+305f-3060, U+3063-306b, U+306e-3070, U+3082, U+308c, U+3099, U+30a4, U+30aa-30ac, U+30af-30b0, U+30b7-30ba, U+30bf-30c0, U+30ca, U+30cf-30d0, U+30db-30dc, U+30e9-30ea, U+30ef, U+30f3, U+30f7, U+30fc, U+4e00, U+4e0a, U+4e3b, U+4e94, U+4eba, U+4f5c, U+4f7f, U+516d, U+51fa, U+5207, U+521d, U+5225, U+5343, U+539f, U+53a8, U+53f0, U+540d, U+548c, U+54c1, U+56f2, U+5834, U+5883, U+58f0, U+5915, U+5927, U+5a46, U+5ba4, U+5c0b, U+5c0e-5c0f, U+5c4b, U+5d50, U+5ddd, U+5e30, U+5e38, U+5e55, U+5e83, U+5e8f, U+5ea6, U+5f15, U+5fd8, U+601d, U+61b6, U+623f, U+6599, U+65e5, U+666f, U+66ae, U+6731, U+675f, U+6839, U+6b53, U+6c34, U+6cb9, U+6d0b, U+6d77, U+6e6f, U+6f06, U+7121, U+723a, U+7247, U+7269, U+73c0, U+7425, U+7531, U+754c, U+756a, U+767b, U+767d, U+76ee, U+795e, U+7b26, U+7b2c, U+7bc4, U+7d04, U+81ea, U+82b3, U+837b, U+8a18, U+8b58, U+8cc7, U+8d8a, U+901f, U+9053, U+9084, U+91ce, U+91dc, U+9332, U+9593, U+96a0, U+96a7, U+96c6, U+9762, U+9854, U+98a8, U+9952, U+99c5, U+ff08-ff09;
+}

@@ -1,0 +1,208 @@
+---
+import { Image, getImage } from 'astro:assets';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SiteHeader from './SiteHeader.astro';
+import SiteFooter from './SiteFooter.astro';
+import NavDialog from './NavDialog.astro';
+import SceneLightbox from './SceneLightbox.astro';
+import { getStoryContent, type Locale } from '../data/story';
+
+interface Props {
+  lang?: Locale;
+}
+
+const { lang = 'id' } = Astro.props;
+const { meta, archivePage, galleryScenes } = getStoryContent(lang);
+const homeHref = lang === 'en' ? '/en/' : '/';
+const canonicalPath = lang === 'en' ? '/en/archive/' : '/archive/';
+
+const plates = await Promise.all(
+  galleryScenes.map(async (scene, idx) => {
+    const fullImg = await getImage({
+      src: scene.image,
+      format: 'webp',
+      width: 1360,
+      quality: 78,
+    });
+    return {
+      ...scene,
+      index: idx,
+      plateNumber: String(idx + 1).padStart(2, '0'),
+      fullSrc: fullImg.src,
+    };
+  })
+);
+---
+
+<BaseLayout
+  lang={lang}
+  title={archivePage.meta.title}
+  description={archivePage.meta.description}
+  ogLocale={meta.ogLocale}
+  canonicalPath={canonicalPath}
+  alternateIdPath="/archive/"
+  alternateEnPath="/en/archive/"
+>
+  <SiteHeader lang={lang} pageKind="archive" idHref="/archive/" enHref="/en/archive/" />
+
+  <main id="main" tabindex="-1" class="bg-washi-texture text-sumi">
+    <!-- Editorial Archive Header -->
+    <section id="top" class="border-b-2 border-sumi pt-28 pb-16 md:pt-36 md:pb-24">
+      <div class="mx-auto max-w-[1440px] px-5 md:px-10">
+        <div class="grid grid-cols-1 items-end gap-8 md:grid-cols-12">
+          <div class="md:col-span-8">
+            <p lang="ja" class="font-serif text-sm font-bold tracking-[0.26em] text-vermilion-ink">
+              {archivePage.eyebrow}
+            </p>
+            <h1 class="mt-3 font-display text-[clamp(2.6rem,7vw,6.2rem)] leading-[1.06] tracking-tight uppercase md:leading-[0.9]">
+              {archivePage.heading}
+            </h1>
+            <p class="mt-6 max-w-3xl text-base leading-relaxed text-sumi/85 md:text-lg">
+              {archivePage.lead}
+            </p>
+          </div>
+
+          <div class="flex flex-col gap-4 md:col-span-4 md:items-end">
+            <div class="w-full border-2 border-sumi bg-paper-white p-4 shadow-[6px_6px_0_0_#111111]">
+              <div class="flex items-center justify-between border-b border-sumi/20 pb-2 text-[10px] font-bold tracking-[0.2em] uppercase">
+                <span class="text-vermilion-ink">CATALOG · 油屋-2001</span>
+                <span lang="ja" class="font-serif text-sumi">資料目録</span>
+              </div>
+              <p class="mt-2.5 text-xs font-bold tracking-[0.14em] text-sumi uppercase">
+                {lang === 'en' ? '12 STILLS · 03 PRODUCTION NOTES' : '12 ADEGAN · 03 CATATAN ARSITEKTUR'}
+              </p>
+              <p class="mt-1 text-xs text-sumi/75">
+                Hayao Miyazaki · Studio Ghibli (2001)
+              </p>
+            </div>
+            <a
+              href={homeHref}
+              class="btn-ofuda inline-flex min-h-11 items-center gap-2 border-2 border-sumi bg-vermilion px-5 py-3 text-xs font-bold tracking-[0.18em] text-paper-white uppercase shadow-[4px_4px_0_0_#111111] [--btn-hover-bg:var(--color-lantern)] [--btn-hover-ink:var(--color-sumi)]"
+            >
+              <span data-btn-icon="left" aria-hidden="true">←</span>
+              <span>{archivePage.backCta}</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architectural & Direction Field Notes -->
+    <section aria-labelledby="archive-notes-heading" class="scroll-mt-24 border-b-2 border-sumi py-16 md:py-24">
+      <div class="mx-auto max-w-[1440px] px-5 md:px-10">
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-12 md:items-end">
+          <div class="md:col-span-7">
+            <h2 id="archive-notes-heading" class="font-display text-3xl leading-[1.06] tracking-tight uppercase md:text-5xl md:leading-[0.94]">
+              {archivePage.notesHeading}
+            </h2>
+          </div>
+          <div class="md:col-span-5">
+            <p class="text-sm leading-relaxed text-sumi/80 md:text-base">
+              {archivePage.notesIntro}
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
+          {archivePage.fieldNotes.map((note) => (
+            <article
+              data-reveal
+              class="flex flex-col justify-between border-2 border-sumi bg-paper-white p-6 shadow-[8px_8px_0_0_#111111]"
+            >
+              <div>
+                <div class="flex items-center justify-between gap-3 border-b border-sumi/20 pb-4">
+                  <span class="bg-sumi px-2.5 py-1 text-[10px] font-bold tracking-[0.18em] text-lantern uppercase">
+                    {note.number} · {note.tag}
+                  </span>
+                  <span lang="ja" class="font-serif text-base font-bold text-vermilion-ink">
+                    {note.kanji}
+                  </span>
+                </div>
+                <h3 class="mt-5 font-display text-2xl leading-[1.08] tracking-tight uppercase md:text-3xl md:leading-[1.02]">
+                  {note.title}
+                </h3>
+                <p class="mt-3 text-sm leading-relaxed text-sumi/85">
+                  {note.body}
+                </p>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- 12-Plate Official Contact Sheet -->
+    <section aria-labelledby="archive-plates-heading" class="scroll-mt-24 bg-sumi py-20 text-washi md:py-28">
+      <div class="mx-auto max-w-[1440px] px-5 md:px-10">
+        <div class="grid grid-cols-1 gap-6 border-b border-washi/20 pb-8 md:grid-cols-12 md:items-end">
+          <div class="md:col-span-7">
+            <h2 id="archive-plates-heading" class="font-display text-3xl leading-[1.06] tracking-tight text-paper-white uppercase md:text-5xl md:leading-[0.94]">
+              {archivePage.platesHeading}
+            </h2>
+          </div>
+          <div class="md:col-span-5">
+            <p class="text-sm leading-relaxed text-washi/80">
+              {archivePage.platesIntro}
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {plates.map((plate) => (
+            <article>
+              <button
+                type="button"
+                data-open-lightbox
+                data-gallery-index={plate.index}
+                data-lightbox-src={plate.fullSrc}
+                data-lightbox-alt={plate.alt}
+                data-lightbox-title={plate.title}
+                data-lightbox-kanji={plate.kanji}
+                data-lightbox-tag={plate.actTag}
+                data-lightbox-caption={plate.caption}
+                class="card-plate group flex h-full w-full cursor-pointer flex-col border border-washi/25 bg-washi/5 p-3.5 text-left"
+              >
+                <div class="overflow-hidden bg-sumi">
+                  <Image
+                    src={plate.image}
+                    format="webp"
+                    widths={[320, 520]}
+                    quality={68}
+                    sizes="(max-width: 639px) 90vw, (max-width: 1023px) 45vw, 30vw"
+                    alt={plate.alt}
+                    width={plate.image.width}
+                    height={plate.image.height}
+                    loading="lazy"
+                    decoding="async"
+                    class="aspect-[16/9] w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                </div>
+
+                <div class="mt-4 flex flex-1 items-start justify-between gap-3">
+                  <div>
+                    <p class="whitespace-nowrap text-[11px] font-bold tracking-[0.2em] text-lantern uppercase">
+                      {plate.actTag}
+                    </p>
+                    <h3 class="mt-1 font-display text-2xl leading-[1.08] tracking-wide text-paper-white uppercase">
+                      {plate.title}
+                    </h3>
+                    <p class="mt-1.5 text-xs leading-relaxed text-washi/80">
+                      {plate.caption}
+                    </p>
+                  </div>
+                  <span lang="ja" class="shrink-0 font-serif text-sm font-bold text-lantern">
+                    {plate.kanji}
+                  </span>
+                </div>
+              </button>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <SiteFooter lang={lang} idHref="/archive/" enHref="/en/archive/" />
+  <NavDialog lang={lang} idHref="/archive/" enHref="/en/archive/" />
+  <SceneLightbox lang={lang} />
+</BaseLayout>

@@ -21,13 +21,13 @@ const { ui } = getStoryContent(lang);
         <p data-lightbox-tag class="text-[11px] font-bold tracking-[0.22em] text-lantern uppercase">
           {ui.lightbox.defaultTag}
         </p>
-        <h1
+        <h2
           id="lightbox-title"
           data-lightbox-title
           class="mt-1 font-display text-2xl tracking-wide text-paper-white uppercase md:text-4xl"
         >
           {ui.lightbox.defaultTitle}
-        </h1>
+        </h2>
       </div>
 
       <div class="flex items-center gap-2">
@@ -36,17 +36,17 @@ const { ui } = getStoryContent(lang);
             type="button"
             data-lightbox-prev
             aria-label={ui.lightbox.prevAria}
-            class="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center border border-washi/35 px-3 py-2 text-xs font-bold tracking-[0.16em] text-paper-white uppercase hover:border-vermilion hover:bg-vermilion"
+            class="btn-ofuda inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center border border-washi/40 px-3 py-2 text-xs font-bold tracking-[0.16em] text-paper-white uppercase [--btn-hover-bg:var(--color-vermilion)] [--btn-hover-ink:var(--color-paper-white)]"
           >
-            ←
+            <span data-btn-icon="left" aria-hidden="true">←</span>
           </button>
           <button
             type="button"
             data-lightbox-next
             aria-label={ui.lightbox.nextAria}
-            class="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center border border-washi/35 px-3 py-2 text-xs font-bold tracking-[0.16em] text-paper-white uppercase hover:border-vermilion hover:bg-vermilion"
+            class="btn-ofuda inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center border border-washi/40 px-3 py-2 text-xs font-bold tracking-[0.16em] text-paper-white uppercase [--btn-hover-bg:var(--color-vermilion)] [--btn-hover-ink:var(--color-paper-white)]"
           >
-            →
+            <span data-btn-icon="right" aria-hidden="true">→</span>
           </button>
         </div>
 
@@ -55,7 +55,7 @@ const { ui } = getStoryContent(lang);
             type="submit"
             value="close"
             autofocus
-            class="inline-flex min-h-11 cursor-pointer items-center border border-lantern bg-lantern px-4 py-2 text-xs font-bold tracking-[0.2em] text-sumi uppercase transition-colors hover:bg-paper-white"
+            class="btn-ofuda inline-flex min-h-11 cursor-pointer items-center border border-lantern bg-lantern px-4 py-2 text-xs font-bold tracking-[0.2em] text-sumi uppercase [--btn-hover-bg:var(--color-paper-white)] [--btn-hover-ink:var(--color-sumi)]"
           >
             {ui.lightbox.closeLabel}
           </button>
@@ -68,13 +68,15 @@ const { ui } = getStoryContent(lang);
         <img
           data-lightbox-img
           hidden
+          width="1600"
+          height="900"
           alt=""
           class="max-h-[64svh] w-full object-contain"
         />
       </div>
       <figcaption class="mt-4 flex flex-wrap items-baseline justify-between gap-4">
         <p data-lightbox-caption class="max-w-2xl text-sm leading-relaxed text-washi/90"></p>
-        <span lang="ja" data-lightbox-kanji class="font-serif text-base font-bold text-vermilion"></span>
+        <span lang="ja" data-lightbox-kanji class="font-serif text-base font-bold text-lantern"></span>
       </figcaption>
     </figure>
   </div>

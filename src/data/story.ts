@@ -94,6 +94,37 @@ export interface NavDialogItem {
   kanji: string;
 }
 
+export interface HeaderStage {
+  id: string;
+  kanji: string;
+  label: string;
+}
+
+export interface ArchiveFieldNote {
+  number: string;
+  kanji: string;
+  tag: string;
+  title: string;
+  body: string;
+}
+
+export interface ArchivePageContent {
+  meta: {
+    title: string;
+    description: string;
+  };
+  eyebrow: string;
+  heading: string;
+  lead: string;
+  backCta: string;
+  notesHeading: string;
+  notesIntro: string;
+  fieldNotes: ArchiveFieldNote[];
+  platesHeading: string;
+  platesIntro: string;
+  plateOpenLabel: string;
+}
+
 export interface StoryContent {
   meta: {
     title: string;
@@ -101,9 +132,19 @@ export interface StoryContent {
     ogLocale: string;
   };
   ui: {
+    skipLink: string;
     langSwitchLabel: string;
+    header: {
+      brandTitle: string;
+      homeHref: string;
+      archiveLabel: string;
+      archiveHref: string;
+      menuLabel: string;
+      archiveBadgeKanji: string;
+      archiveBadgeLabel: string;
+      stages: HeaderStage[];
+    };
     hero: {
-      badge: string;
       primaryCta: string;
       tickerItems: string[];
     };
@@ -140,6 +181,7 @@ export interface StoryContent {
       sourceBodyPrefix: string;
       sourceBodySuffix: string;
       sourceCta: string;
+      archiveCta: string;
       closingAlt: string;
     };
     footer: {
@@ -185,24 +227,42 @@ export interface StoryContent {
   galleryScenes: GalleryScene[];
   filmFacts: FilmFact[];
   storyMotifs: StoryMotif[];
+  archivePage: ArchivePageContent;
 }
 
 export const closingStill = chihiro050;
 
 const idContent: StoryContent = {
   meta: {
-    title: 'Spirited Away (千と千尋の神隠し) — Cerita Interaktif',
+    title: 'Spirited Away (千と千尋の神隠し) · Cerita Interaktif',
     description:
-      'Ikuti lagi perjalanan Chihiro di dunia roh Spirited Away—dari terowongan tua, pemandian Aburaya, sampai naik kereta di atas laut.',
+      'Ikuti perjalanan Chihiro di dunia roh Spirited Away, dari terowongan tua dan pemandian Aburaya hingga kereta di atas laut.',
     ogLocale: 'id_ID',
   },
   ui: {
+    skipLink: 'Skip ke konten utama',
     langSwitchLabel: 'Pilih bahasa',
+    header: {
+      brandTitle: 'SPIRITED AWAY',
+      homeHref: '/',
+      archiveLabel: 'Arsip',
+      archiveHref: '/archive/',
+      menuLabel: 'Menu',
+      archiveBadgeKanji: '録',
+      archiveBadgeLabel: 'Arsip',
+      stages: [
+        { id: 'top', kanji: '序', label: 'Senja' },
+        { id: 'concept', kanji: '境', label: 'Lentera' },
+        { id: 'chapters', kanji: '幕', label: 'Lima Babak' },
+        { id: 'characters', kanji: '人', label: 'Tokoh' },
+        { id: 'gallery', kanji: '景', label: 'Adegan' },
+        { id: 'almanac', kanji: '記', label: 'Catatan' },
+      ],
+    },
     hero: {
-      badge: 'CERITA INTERAKTIF · STUDIO GHIBLI',
       primaryCta: 'Mulai Baca',
       tickerItems: [
-        'SPIRITED AWAY — 千と千尋の神隠し',
+        'SPIRITED AWAY · 千と千尋の神隠し',
         'RILIS 2001 · KARYA HAYAO MIYAZAKI',
         'MUSIK OLEH JOE HISAISHI',
         'STUDIO GHIBLI · KISAH CHIHIRO DI DUNIA ROH',
@@ -221,8 +281,8 @@ const idContent: StoryContent = {
       eyebrow: '登場人物 · TOKOH UTAMA',
       heading: 'KENALAN DENGAN TOKOHNYA',
       intro:
-        'Setiap tokoh di pemandian Aburaya punya sifat unik yang pelan-pelan mengubah cara pandang Chihiro. Klik fotonya kalau mau melihat gambar lebih besar.',
-      openLabel: 'Buka Gambar',
+        'Setiap penghuni pemandian Aburaya membawa watak unik yang perlahan menguatkan hati Chihiro. Klik gambar mana saja untuk membuka adegannya secara penuh.',
+      openLabel: 'Buka gambar penuh',
       tagPrefix: 'TOKOH',
     },
     gallery: {
@@ -243,6 +303,7 @@ const idContent: StoryContent = {
       sourceBodySuffix:
         'yang dibagikan gratis untuk penggunaan pribadi dan non-komersial:',
       sourceCta: 'Buka Galeri Resmi Studio Ghibli',
+      archiveCta: 'Buka Arsip Lengkap & Catatan Aburaya',
       closingAlt: 'Chihiro menoleh ke arah hutan dan terowongan pada akhir perjalanan',
     },
     footer: {
@@ -251,12 +312,13 @@ const idContent: StoryContent = {
         'Halaman cerita non-komersial untuk mengenang film Spirited Away. Semua hak cipta karakter dan gambar dimiliki oleh Studio Ghibli.',
       navAriaLabel: 'Tautan Footer',
       navLinks: [
-        { href: '#top', label: 'Beranda' },
-        { href: '#concept', label: 'Usap Gambar' },
-        { href: '#chapters', label: 'Alur Cerita' },
-        { href: '#characters', label: 'Tokoh' },
-        { href: '#gallery', label: 'Galeri' },
-        { href: '#almanac', label: 'Info Film' },
+        { href: '/#top', label: 'Beranda' },
+        { href: '/#concept', label: 'Usap Gambar' },
+        { href: '/#chapters', label: 'Alur Cerita' },
+        { href: '/#characters', label: 'Tokoh' },
+        { href: '/#gallery', label: 'Galeri' },
+        { href: '/#almanac', label: 'Info Film' },
+        { href: '/archive/', label: 'Arsip' },
       ],
     },
     quickNav: {
@@ -265,17 +327,18 @@ const idContent: StoryContent = {
       topLabel: 'TOP ↑',
     },
     navDialog: {
-      eyebrow: '千と千尋の神隠し — MENU',
+      eyebrow: '千と千尋の神隠し · MENU',
       heading: 'PILIH BAGIAN',
       closeLabel: 'Tutup ✕',
       listAriaLabel: 'Daftar Bagian Cerita',
       items: [
-        { href: '#top', num: '00', label: 'Beranda', kanji: '序幕' },
-        { href: '#concept', num: '01', label: 'Usap Gambar', kanji: '境界' },
-        { href: '#chapters', num: '02', label: 'Alur Cerita', kanji: '五幕' },
-        { href: '#characters', num: '03', label: 'Tokoh Utama', kanji: '人物' },
-        { href: '#gallery', num: '04', label: 'Momen Pilihan', kanji: '場面' },
-        { href: '#almanac', num: '05', label: 'Info Film', kanji: '資料' },
+        { href: '/#top', num: '00', label: 'Beranda', kanji: '序幕' },
+        { href: '/#concept', num: '01', label: 'Usap Gambar', kanji: '境界' },
+        { href: '/#chapters', num: '02', label: 'Alur Cerita', kanji: '五幕' },
+        { href: '/#characters', num: '03', label: 'Tokoh Utama', kanji: '人物' },
+        { href: '/#gallery', num: '04', label: 'Momen Pilihan', kanji: '場面' },
+        { href: '/#almanac', num: '05', label: 'Info Film', kanji: '資料' },
+        { href: '/archive/', num: '06', label: 'Arsip Visual & Catatan', kanji: '芳名録' },
       ],
     },
     lightbox: {
@@ -359,23 +422,23 @@ const idContent: StoryContent = {
   ],
   brushFeature: {
     heading: 'USAP LAYAR, MASUK KE DUNIA ROH',
-    kanjiEyebrow: '千と千尋 — 神隠しの境界',
+    kanjiEyebrow: '千と千尋 · 神隠しの境界',
     japaneseQuote: '「一度あったことは忘れないものさ。思い出せないだけで。」',
     japaneseQuoteMeaning:
-      '“Apa pun yang pernah terjadi sebenarnya tidak pernah hilang—kita hanya belum mengingatnya lagi.”',
+      '“Apa pun yang pernah terjadi sebenarnya tidak pernah hilang; kita hanya belum mengingatnya lagi.”',
     lead: 'Begitu matahari terbenam dan lentera merah di ujung jembatan menyala, dunia manusia dan dunia para roh saling bertukar tempat.',
-    body: 'Dari sinilah petualangan Chihiro dimulai: dari anak penakut di jok belakang mobil keluarga, pelan-pelan tumbuh menjadi gadis yang berani menolong siapa saja. Coba gerakkan kursor atau jarimu di atas kanvas merah di samping untuk membuka gambaran malam pertama Chihiro di kota roh.',
+    body: 'Dari sinilah perjalanan Chihiro dimulai: dari anak penakut di jok belakang mobil keluarga yang pelan-pelan tumbuh berani menolong siapa saja. Di balik lapis pernis merah ini tersimpan malam pertamanya berlari menembus jalanan lentera Aburaya.',
     image: chihiro008,
     alt: 'Jalanan pemandian Aburaya bercahaya lentera merah saat Chihiro berlari di tengah bayangan roh',
-    caption: 'Malam Pertama — Jalanan Lentera Kota Roh Aburaya',
+    caption: 'Malam Pertama: Jalanan Lentera Kota Roh Aburaya',
   },
   storyActs: [
     {
       number: '01',
       kanji: '隧道',
       title: 'MASUK TEROWONGAN',
-      subtitle: 'Awal Cerita — Tersesat Saat Senja',
-      body: 'Perjalanan pindah rumah berbelok ke jalan setapak berlumut dan sebuah terowongan merah tua. Di baliknya ada padang luas dan deretan kedai kosong yang mendadak ramai begitu malam tiba.',
+      subtitle: 'Tersesat Saat Senja',
+      body: 'Perjalanan pindah rumah berbelok ke jalan setapak berlumut dan sebuah terowongan merah tua. Di baliknya terhampar padang luas dan deretan kedai kosong yang mendadak ramai begitu malam tiba.',
       quote: '“Jangan menoleh ke belakang sampai kita keluar dari terowongan.”',
       image: chihiro004,
       alt: 'Chihiro berdiri cemas sementara kedua orang tuanya menyantap hidangan di kedai dunia roh',
@@ -386,7 +449,7 @@ const idContent: StoryContent = {
       number: '02',
       kanji: '油屋',
       title: 'PEMANDIAN ABURAYA',
-      subtitle: 'Bagian Kedua — Kota Para Dewa',
+      subtitle: 'Kota Para Dewa',
       body: 'Saat gelap turun, perahu besar merapat ke dermaga dan ribuan roh menyalakan lampu pemandian Aburaya. Supaya bisa selamat di sana, Chihiro harus memberanikan diri meminta pekerjaan pada Kamaji.',
       quote: '“Siapa yang malas bekerja akan diubah Yubaba menjadi binatang.”',
       image: chihiro009,
@@ -398,7 +461,7 @@ const idContent: StoryContent = {
       number: '03',
       kanji: '千尋',
       title: 'NAMA YANG DIAMBIL',
-      subtitle: 'Bagian Ketiga — Chihiro Menjadi Sen',
+      subtitle: 'Chihiro Menjadi Sen',
       body: 'Begitu menandatangani kontrak kerja, nama aslinya diambil dan ia hanya boleh dipanggil Sen. Di tengah rasa takut itu, Haku diam-diam menitipkan kartu lamanya agar Sen tidak pernah lupa siapa dirinya.',
       quote: '“Jaga baik-baik nama aslimu, atau kamu tak akan bisa pulang.”',
       image: chihiro021,
@@ -410,8 +473,8 @@ const idContent: StoryContent = {
       number: '04',
       kanji: '顔無',
       title: 'BAYANGAN KAONASHI',
-      subtitle: 'Bagian Keempat — Emas dan Ketulusan',
-      body: 'Seluruh pemandian tergoda oleh emas yang dibagi-bagikan Kaonashi. Hanya Sen yang menolak dan memilih pergi—lalu dengan sepenggal kue herbal, ia membantu Kaonashi lepas dari kesepiannya.',
+      subtitle: 'Emas dan Ketulusan',
+      body: 'Seluruh pemandian tergoda oleh emas yang dibagi-bagikan Kaonashi. Hanya Sen yang menolak dan memilih pergi, lalu dengan sepenggal kue herbal ia membantu Kaonashi lepas dari kesepiannya.',
       quote: '“Aku tidak butuh emasmu. Ada tempat lain yang harus kutuju.”',
       image: chihiro033,
       alt: 'Kaonashi menawar emas kepada para pekerja Aburaya di aula merah keemasan',
@@ -422,7 +485,7 @@ const idContent: StoryContent = {
       number: '05',
       kanji: '海原',
       title: 'KERETA DI ATAS LAUT',
-      subtitle: 'Bagian Kelima — Menuju Stasiun Keenam',
+      subtitle: 'Menuju Stasiun Keenam',
       body: 'Air hujan menggenangi rel di tepi tebing hingga berubah seperti lautan kaca. Bersama Kaonashi dan Boh-tikus, Sen naik kereta satu arah ke rumah Zeniba, sebelum terbang bersama naga Haku menuju jalan pulang.',
       quote: '“Nama aslimu yang sebenarnya adalah Nigihayami Kohakunushi.”',
       image: chihiro043,
@@ -439,7 +502,7 @@ const idContent: StoryContent = {
       kanji: '荻野 千尋（千）',
       role: 'Anak Manusia di Pemandian',
       description:
-        'Awalnya ia anak sepuluh tahun yang penakut dan gampang menyerah. Tapi kerasnya pekerjaan di pemandian justru membuatnya belajar peduli, berani, dan menolong orang tua serta teman-temannya.',
+        'Awalnya ia anak sepuluh tahun yang penakut dan gampang menyerah. Tetapi kerasnya pekerjaan di pemandian justru membuatnya belajar peduli, berani, dan menolong orang tua serta teman-temannya.',
       loreNote:
         'Saat memandikan Roh Sungai yang penuh lumpur, Sen ikut menarik sepeda tua keluar dan mendapat kue herbal yang kelak menyelamatkan Haku dan Kaonashi.',
       image: chihiro027,
@@ -585,7 +648,7 @@ const idContent: StoryContent = {
       title: 'Kenangan Sungai Kohaku',
       kanji: '琥珀川の記憶',
       caption:
-        'Chihiro teringat sepatunya yang dulu hanyut di sungai—dan siapa yang menyelamatkannya waktu masih kecil.',
+        'Chihiro teringat sepatunya yang dulu hanyut di sungai, lalu ingat siapa yang menyelamatkannya waktu masih kecil.',
       image: chihiro036,
       alt: 'Wajah Chihiro di dalam air jernih saat mengingat masa kecilnya di Sungai Kohaku',
     },
@@ -652,14 +715,14 @@ const idContent: StoryContent = {
       title: 'Sungai Kohaku yang Hilang',
       badge: 'ALAM',
       summary:
-        'Haku ternyata roh sungai yang dulu menyelamatkan Chihiro kecil—sungai yang sekarang sudah ditimbun beton untuk bangunan kota.',
+        'Haku ternyata roh sungai yang dulu menyelamatkan Chihiro kecil, aliran sungai yang sekarang sudah ditimbun beton untuk bangunan kota.',
     },
     {
       id: 'motif-kaonashi',
       title: 'Kenapa Kaonashi Berubah Rakus?',
       badge: 'SIFAT MANUSIA',
       summary:
-        'Kaonashi sebenarnya tidak punya niat jahat; ia hanya meniru lingkungan di sekitarnya. Di pemandian yang gila emas ia ikut rakus, tapi di tempat yang tenang ia kembali lembut.',
+        'Kaonashi sebenarnya tidak punya niat jahat; ia hanya meniru lingkungan di sekitarnya. Di pemandian yang gila emas ia ikut rakus, lalu di tempat tenang ia kembali lembut.',
     },
     {
       id: 'motif-train',
@@ -676,22 +739,78 @@ const idContent: StoryContent = {
         'Ikat rambut buatan teman-teman di pondok Zeniba adalah satu-satunya bukti fisik yang ikut pulang ke dunia nyata di akhir film.',
     },
   ],
+  archivePage: {
+    meta: {
+      title: 'Arsip Visual & Catatan Aburaya · Spirited Away',
+      description:
+        'Indeks lengkap 12 adegan resmi Studio Ghibli, catatan arsitektur Aburaya, dan filosofi jeda ruang dalam film Spirited Away.',
+    },
+    eyebrow: '油屋資料室 · ARSIP VISUAL',
+    heading: 'ARSIP & CATATAN ABURAYA',
+    lead: 'Lembaran kontak visual berisi dua belas potongan adegan resmi Studio Ghibli beserta catatan singkat mengenai bangunan Aburaya, filosofi jeda ruang, dan skrip warna lentera senja.',
+    backCta: 'Kembali ke Cerita Utama',
+    notesHeading: 'Tiga Kunci Ruang & Warna',
+    notesIntro: 'Setiap latar Aburaya memadukan ingatan masa kecil Hayao Miyazaki dengan arsitektur pemandian klasik Meiji hingga awal Showa.',
+    fieldNotes: [
+      {
+        number: '01',
+        kanji: '洋風和室',
+        tag: 'ARSITEKTUR',
+        title: 'Gaya Giyofu Aburaya',
+        body: 'Bangunan pemandian Aburaya terinspirasi dari pemandian tradisional di Taman Arsitektur Edo-Tokyo dan pemandian Dogo Onsen. Bagian luarnya bertingkat megah bak kuil kayu, sementara loteng Yubaba justru memakai gaya Eropa abad ke-19 yang penuh karpet dan kaca patri.',
+      },
+      {
+        number: '02',
+        kanji: '間',
+        tag: 'JEDA WAKTU',
+        title: 'Konsep Ma di Atas Kereta Laut',
+        body: 'Setelah kekacauan di aula perjamuan, film mendadak senyap selama beberapa menit saat Sen naik kereta menuju Stasiun Keenam. Miyazaki menyebut jeda sunyi ini sebagai ma: ruang bernapas agar perubahan hati tokoh terasa nyata.',
+      },
+      {
+        number: '03',
+        kanji: '朱漆',
+        tag: 'SKRIP WARNA',
+        title: 'Merah Vermilion sebagai Batas Dunia',
+        body: 'Gerbang terowongan, jembatan penyambutan, pilar lentera, hingga dinding Aburaya memakai merah cinnabar tua sebagai penanda perbatasan. Setiap kali merah meredup dan emas menyala, bahaya dan keserakahan mengambil alih.',
+      },
+    ],
+    platesHeading: 'Lembaran Kontak 12 Adegan',
+    platesIntro: 'Klik salah satu piringan gambar untuk memeriksa detail adegan di layar penuh atau menelusurinya dengan tombol panah keyboard.',
+    plateOpenLabel: 'Buka adegan penuh',
+  },
 };
 
 const enContent: StoryContent = {
   meta: {
-    title: 'Spirited Away (千と千尋の神隠し) — Interactive Story',
+    title: 'Spirited Away (千と千尋の神隠し) · Interactive Story',
     description:
-      'Relive Chihiro’s journey through the spirit world of Spirited Away—from the quiet old tunnel and the Aburaya bathhouse to the train gliding over the sea.',
+      'Relive Chihiro’s journey through Spirited Away, from the mossy tunnel and Aburaya bathhouse to the train gliding over the sea.',
     ogLocale: 'en_US',
   },
   ui: {
+    skipLink: 'Skip to main content',
     langSwitchLabel: 'Choose language',
+    header: {
+      brandTitle: 'SPIRITED AWAY',
+      homeHref: '/en/',
+      archiveLabel: 'Archive',
+      archiveHref: '/en/archive/',
+      menuLabel: 'Menu',
+      archiveBadgeKanji: '録',
+      archiveBadgeLabel: 'Archive',
+      stages: [
+        { id: 'top', kanji: '序', label: 'Dusk' },
+        { id: 'concept', kanji: '境', label: 'Lanterns' },
+        { id: 'chapters', kanji: '幕', label: 'Five Acts' },
+        { id: 'characters', kanji: '人', label: 'Cast' },
+        { id: 'gallery', kanji: '景', label: 'Stills' },
+        { id: 'almanac', kanji: '記', label: 'Notes' },
+      ],
+    },
     hero: {
-      badge: 'INTERACTIVE STORY · STUDIO GHIBLI',
       primaryCta: 'Start Reading',
       tickerItems: [
-        'SPIRITED AWAY — 千と千尋の神隠し',
+        'SPIRITED AWAY · 千と千尋の神隠し',
         'RELEASED 2001 · DIRECTED BY HAYAO MIYAZAKI',
         'ORIGINAL SCORE BY JOE HISAISHI',
         'STUDIO GHIBLI · CHIHIRO’S SPIRIT WORLD JOURNEY',
@@ -710,8 +829,8 @@ const enContent: StoryContent = {
       eyebrow: '登場人物 · MAIN CAST',
       heading: 'MEET THE CHARACTERS',
       intro:
-        'Everyone working inside the Aburaya bathhouse has their own quirks and loyalties that slowly change Chihiro. Click any portrait to see the full scene up close.',
-      openLabel: 'View Full Image',
+        'Everyone working inside the Aburaya bathhouse has quirks and loyalties that slowly change Chihiro. Click any portrait to inspect the full frame up close.',
+      openLabel: 'Open full image',
       tagPrefix: 'CHARACTER',
     },
     gallery: {
@@ -732,6 +851,7 @@ const enContent: StoryContent = {
       sourceBodySuffix:
         'gallery for Spirited Away (千と千尋の神隠し), shared freely for personal, non-commercial use:',
       sourceCta: 'Visit Studio Ghibli Official Gallery',
+      archiveCta: 'Open Full Archive & Aburaya Field Notes',
       closingAlt: 'Chihiro looking back toward the forest and tunnel at the end of her journey',
     },
     footer: {
@@ -740,12 +860,13 @@ const enContent: StoryContent = {
         'A non-commercial story tribute celebrating Spirited Away. All characters and film stills belong to Studio Ghibli.',
       navAriaLabel: 'Footer',
       navLinks: [
-        { href: '#top', label: 'Home' },
-        { href: '#concept', label: 'Brush Canvas' },
-        { href: '#chapters', label: 'The Story' },
-        { href: '#characters', label: 'Characters' },
-        { href: '#gallery', label: 'Gallery' },
-        { href: '#almanac', label: 'About Film' },
+        { href: '/en/#top', label: 'Home' },
+        { href: '/en/#concept', label: 'Brush Canvas' },
+        { href: '/en/#chapters', label: 'The Story' },
+        { href: '/en/#characters', label: 'Characters' },
+        { href: '/en/#gallery', label: 'Gallery' },
+        { href: '/en/#almanac', label: 'About Film' },
+        { href: '/en/archive/', label: 'Archive' },
       ],
     },
     quickNav: {
@@ -754,17 +875,18 @@ const enContent: StoryContent = {
       topLabel: 'TOP ↑',
     },
     navDialog: {
-      eyebrow: '千と千尋の神隠し — MENU',
+      eyebrow: '千と千尋の神隠し · MENU',
       heading: 'CHOOSE A SECTION',
       closeLabel: 'Close ✕',
       listAriaLabel: 'Story Sections',
       items: [
-        { href: '#top', num: '00', label: 'Home', kanji: '序幕' },
-        { href: '#concept', num: '01', label: 'Brush Canvas', kanji: '境界' },
-        { href: '#chapters', num: '02', label: 'The Story', kanji: '五幕' },
-        { href: '#characters', num: '03', label: 'Characters', kanji: '人物' },
-        { href: '#gallery', num: '04', label: 'Gallery', kanji: '場面' },
-        { href: '#almanac', num: '05', label: 'About the Film', kanji: '資料' },
+        { href: '/en/#top', num: '00', label: 'Home', kanji: '序幕' },
+        { href: '/en/#concept', num: '01', label: 'Brush Canvas', kanji: '境界' },
+        { href: '/en/#chapters', num: '02', label: 'The Story', kanji: '五幕' },
+        { href: '/en/#characters', num: '03', label: 'Characters', kanji: '人物' },
+        { href: '/en/#gallery', num: '04', label: 'Gallery', kanji: '場面' },
+        { href: '/en/#almanac', num: '05', label: 'About the Film', kanji: '資料' },
+        { href: '/en/archive/', num: '06', label: 'Visual Archive & Notes', kanji: '芳名録' },
       ],
     },
     lightbox: {
@@ -848,24 +970,24 @@ const enContent: StoryContent = {
   ],
   brushFeature: {
     heading: 'BRUSH TO ENTER THE SPIRIT WORLD',
-    kanjiEyebrow: '千と千尋 — 神隠しの境界',
+    kanjiEyebrow: '千と千尋 · 神隠しの境界',
     japaneseQuote: '「一度あったことは忘れないものさ。思い出せないだけで。」',
     japaneseQuoteMeaning:
-      '“Nothing that happens is ever really forgotten—even if you can’t recall it right away.”',
+      '“Nothing that happens is ever really forgotten, even if you cannot recall it right away.”',
     lead: 'As soon as the sun sets and red lanterns light up across the bridge, the human world quietly steps aside for the spirits.',
-    body: 'This is where Chihiro’s story truly begins: a worried kid in the backseat of her parents’ car who slowly grows brave enough to look out for everyone around her. Sweep your cursor or finger across the red canvas beside you to uncover her first night in the spirit town.',
+    body: 'This is where Chihiro’s story truly begins: a worried kid in the backseat of her parents’ car who slowly grows brave enough to look out for everyone around her. Beneath this coat of vermilion lacquer lies her first night running through Aburaya’s lantern-lit streets.',
     image: chihiro008,
     alt: 'Lantern-lit Aburaya bathhouse street as Chihiro runs past emerging spirits',
-    caption: 'First Night — The Lantern Street of Aburaya',
+    caption: 'First Night: The Lantern Street of Aburaya',
   },
   storyActs: [
     {
       number: '01',
       kanji: '隧道',
       title: 'THE OLD TUNNEL',
-      subtitle: 'Part One — Lost at Dusk',
-      body: 'On the drive to their new home, Chihiro’s dad takes a wrong turn down a mossy forest road into a dark red tunnel. On the other side lies a quiet meadow and empty food stalls that suddenly come alive at sunset.',
-      quote: '“Don’t look back until we’re all the way through the tunnel.”',
+      subtitle: 'Lost at Dusk',
+      body: 'On the drive to their new home, Chihiro’s father takes a wrong turn down a mossy forest road into a dark red tunnel. On the other side lies a quiet meadow and empty food stalls that suddenly come alive at sunset.',
+      quote: '“Do not look back until we are all the way through the tunnel.”',
       image: chihiro004,
       alt: 'Chihiro watching nervously as her parents eat at the spirit world food stall',
       clipClass: 'clip-panel-slant-a',
@@ -875,7 +997,7 @@ const enContent: StoryContent = {
       number: '02',
       kanji: '油屋',
       title: 'ABURAYA BATHHOUSE',
-      subtitle: 'Part Two — Town of Eight Million Spirits',
+      subtitle: 'Town of Eight Million Spirits',
       body: 'Night falls, a glowing ferry docks, and thousands of spirits fill the warm Aburaya bathhouse. To survive as a human in their world, Chihiro has to gather her courage and ask Kamaji for a job.',
       quote: '“Anyone who refuses to work gets turned into an animal by Yubaba.”',
       image: chihiro009,
@@ -887,9 +1009,9 @@ const enContent: StoryContent = {
       number: '03',
       kanji: '千尋',
       title: 'A STOLEN NAME',
-      subtitle: 'Part Three — Becoming Sen',
+      subtitle: 'Becoming Sen',
       body: 'The moment she signs her work contract, Yubaba takes her real name and leaves her with just "Sen." When fear creeps in, Haku secretly hands back her old greeting card so she never forgets who she really is.',
-      quote: '“Hold on to your real name, or you’ll never find your way home.”',
+      quote: '“Hold on to your real name, or you will never find your way home.”',
       image: chihiro021,
       alt: 'Chihiro in her pink bathhouse uniform reading her card beside Haku in the garden',
       clipClass: 'clip-panel-slant-c',
@@ -899,9 +1021,9 @@ const enContent: StoryContent = {
       number: '04',
       kanji: '顔無',
       title: 'THE FACELESS GUEST',
-      subtitle: 'Part Four — Gold and Kindness',
-      body: 'The entire bathhouse goes wild chasing the gold No-Face tosses around the banquet hall. Only Sen turns it down and walks away—using a bit of herbal cake to free him from his loneliness.',
-      quote: '“I don’t want your gold. There’s somewhere else I need to go.”',
+      subtitle: 'Gold and Kindness',
+      body: 'The entire bathhouse goes wild chasing the gold No-Face tosses around the banquet hall. Only Sen turns it down and walks away, using a bit of herbal cake to free him from his loneliness.',
+      quote: '“I do not want your gold. There is somewhere else I need to go.”',
       image: chihiro033,
       alt: 'No-Face offering gold to bathhouse workers inside the red and gold hall',
       clipClass: 'clip-panel-slant-a',
@@ -911,7 +1033,7 @@ const enContent: StoryContent = {
       number: '05',
       kanji: '海原',
       title: 'TRAIN ACROSS THE SEA',
-      subtitle: 'Part Five — Bound for Sixth Station',
+      subtitle: 'Bound for Sixth Station',
       body: 'Heavy rain floods the tracks along the cliffside into a mirror-like ocean. Together with No-Face and little Boh, Sen boards a one-way train to Zeniba’s cottage before flying home on Haku’s back.',
       quote: '“Your real name is Nigihayami Kohakunushi.”',
       image: chihiro043,
@@ -928,7 +1050,7 @@ const enContent: StoryContent = {
       kanji: '荻野 千尋（千）',
       role: 'Human Girl at the Bathhouse',
       description:
-        'At first she’s a ten-year-old who’s scared of everything and wants to give up. Yet tough days at the bathhouse teach her how to care, stand tall, and rescue both her parents and her friends.',
+        'At first she is a ten-year-old who is scared of everything and wants to give up. Yet tough days at the bathhouse teach her how to care, stand tall, and rescue both her parents and her friends.',
       loreNote:
         'While scrubbing a muddy River Spirit, Sen pulls an old bicycle out of the tub and earns the herbal cake that later saves both Haku and No-Face.',
       image: chihiro027,
@@ -1004,7 +1126,7 @@ const enContent: StoryContent = {
       title: 'Moving Day Drive',
       kanji: '引っ越し',
       caption:
-        'Chihiro hugs her farewell bouquet in the backseat just before her dad turns onto the forest road.',
+        'Chihiro hugs her farewell bouquet in the backseat just before her father turns onto the forest road.',
       image: chihiro001,
       alt: 'Chihiro sitting in the backseat holding flowers and her school bag',
     },
@@ -1024,7 +1146,7 @@ const enContent: StoryContent = {
       title: 'Haku’s First Warning',
       kanji: 'ハクの導き',
       caption:
-        'Haku tells Chihiro to hold her breath so the bathhouse guards won’t notice her.',
+        'Haku tells Chihiro to hold her breath so the bathhouse guards do not notice her.',
       image: chihiro010,
       alt: 'Haku sheltering Chihiro against the dark outer wall of Aburaya',
     },
@@ -1074,7 +1196,7 @@ const enContent: StoryContent = {
       title: 'Remembering Kohaku River',
       kanji: '琥珀川の記憶',
       caption:
-        'Chihiro recalls dropping her shoe in the river—and who carried her safely back to shore.',
+        'Chihiro recalls dropping her shoe in the river, then remembers who carried her safely back to shore.',
       image: chihiro036,
       alt: 'Chihiro’s face underwater as childhood memories of Kohaku River return',
     },
@@ -1104,7 +1226,7 @@ const enContent: StoryContent = {
       title: 'A Promise by the Bridge',
       kanji: '別れの約束',
       caption:
-        'Haku lets go of Chihiro’s hand under clear blue skies: “I promise we’ll meet again someday.”',
+        'Haku lets go of Chihiro’s hand under clear blue skies: “I promise we will meet again someday.”',
       image: chihiro049,
       alt: 'Chihiro and Haku holding hands on the town street before parting',
     },
@@ -1141,14 +1263,14 @@ const enContent: StoryContent = {
       title: 'The Lost Kohaku River',
       badge: 'NATURE',
       summary:
-        'Haku turns out to be the spirit of the river that saved young Chihiro—a river since buried under concrete apartments in the modern city.',
+        'Haku turns out to be the spirit of the river that saved young Chihiro, a waterway since buried under concrete apartments in the modern city.',
     },
     {
       id: 'motif-kaonashi',
       title: 'Why No-Face Became Greedy',
       badge: 'HUMAN NATURE',
       summary:
-        'No-Face doesn’t start out malicious; he simply reflects whoever is around him. Surrounded by greed he grows ravenous, and in quiet company he turns gentle again.',
+        'No-Face does not start out malicious; he simply reflects whoever is around him. Surrounded by greed he grows ravenous, then in quiet company turns gentle again.',
     },
     {
       id: 'motif-train',
@@ -1165,6 +1287,45 @@ const enContent: StoryContent = {
         'Woven by friends at Zeniba’s cottage, the shimmering purple hair tie is the one physical keepsake Chihiro brings back to the real world.',
     },
   ],
+  archivePage: {
+    meta: {
+      title: 'Aburaya Visual Archive & Field Notes · Spirited Away',
+      description:
+        'Complete 12-plate official Studio Ghibli visual contact sheet, architectural notes on Aburaya, and color script details for Spirited Away.',
+    },
+    eyebrow: '油屋資料室 · VISUAL ARCHIVE',
+    heading: 'ABURAYA VISUAL ARCHIVE',
+    lead: 'An editorial contact sheet indexing twelve official Studio Ghibli stills alongside production notes on Aburaya’s Meiji-Taisho architecture, Miyazaki’s use of ma stillness, and the vermilion threshold palette.',
+    backCta: 'Back to Main Story',
+    notesHeading: 'Three Pillars of Space & Color',
+    notesIntro: 'Aburaya fuses Hayao Miyazaki’s childhood bathhouse memories with theatrical Meiji and early Showa detailing.',
+    fieldNotes: [
+      {
+        number: '01',
+        kanji: '洋風和室',
+        tag: 'ARCHITECTURE',
+        title: 'Pseudo-Western Aburaya Timber & Velvet',
+        body: 'The bathhouse exterior draws from wooden landmarks in the Edo-Tokyo Open Air Architectural Museum and Dogo Onsen. Outside it towers like an ornate timber shrine, while Yubaba’s top suite flips abruptly into 19th-century European carpets and stained glass.',
+      },
+      {
+        number: '02',
+        kanji: '間',
+        tag: 'PACING',
+        title: 'Ma Stillness Aboard the Sea Train',
+        body: 'Right after the banquet hall erupts, the film drops into extended silence as Sen rides the flooded rails toward Sixth Station. Miyazaki calls this ma: intentional negative space that lets emotional shifts settle without dialogue.',
+      },
+      {
+        number: '03',
+        kanji: '朱漆',
+        tag: 'COLOR SCRIPT',
+        title: 'Vermilion Lacquer as the Realm Boundary',
+        body: 'From the forest tunnel gate to the welcoming bridge and banquet columns, deep cinnabar lacquer marks every threshold between human habit and the spirit realm. When lantern gold turns excessive, greed overtakes the frame.',
+      },
+    ],
+    platesHeading: '12-Plate Official Contact Sheet',
+    platesIntro: 'Select any plate below to open the full-resolution frame inside the lightbox or step through plates with keyboard arrow keys.',
+    plateOpenLabel: 'Open full scene',
+  },
 };
 
 const contentMap: Record<Locale, StoryContent> = {

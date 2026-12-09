@@ -1,5 +1,5 @@
 ---
-import { Picture, getImage } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
 import { getStoryContent, type Locale } from '../data/story';
 
 interface Props {
@@ -14,7 +14,8 @@ const galleryItems = await Promise.all(
     const fullWebp = await getImage({
       src: scene.image,
       format: 'webp',
-      width: 1600,
+      width: 1360,
+      quality: 78,
     });
     return {
       ...scene,
@@ -29,7 +30,7 @@ const galleryItems = await Promise.all(
   id="gallery"
   data-carousel-section
   aria-labelledby="gallery-heading"
-  class="relative overflow-hidden bg-sumi py-24 text-washi md:py-32"
+  class="relative scroll-mt-24 overflow-hidden bg-sumi py-24 text-washi md:py-32"
 >
   <div class="mx-auto max-w-[1440px] px-5 md:px-10">
     <!-- Carousel Header & Controls -->
@@ -40,7 +41,7 @@ const galleryItems = await Promise.all(
         </p>
         <h2
           id="gallery-heading"
-          class="mt-2 font-display text-[clamp(2.4rem,5.5vw,4.8rem)] leading-[0.92] tracking-tight text-paper-white uppercase"
+          class="mt-2 font-display text-[clamp(2.4rem,5.5vw,4.8rem)] leading-[1.06] tracking-tight text-paper-white uppercase md:leading-[0.92]"
         >
           {ui.gallery.heading}
         </h2>
@@ -54,19 +55,21 @@ const galleryItems = await Promise.all(
         <button
           type="button"
           data-carousel-prev
-          aria-label={ui.gallery.prevAria}
-          class="inline-flex min-h-11 cursor-pointer items-center border border-washi/40 px-4 py-2 text-xs font-bold tracking-[0.16em] text-paper-white uppercase transition-colors hover:border-vermilion hover:bg-vermilion"
+          class="btn-ofuda inline-flex min-h-11 cursor-pointer items-center gap-2 border border-washi/45 bg-sumi px-4 py-2 text-xs font-bold tracking-[0.16em] text-paper-white uppercase [--btn-hover-bg:var(--color-vermilion)] [--btn-hover-ink:var(--color-paper-white)]"
         >
-          {ui.gallery.prevLabel}
+          <span data-btn-icon="left" aria-hidden="true">←</span>
+          <span>{ui.gallery.prevLabel.replace('← ', '')}</span>
+          <span class="sr-only"> ({ui.gallery.prevAria})</span>
         </button>
 
         <button
           type="button"
           data-carousel-next
-          aria-label={ui.gallery.nextAria}
-          class="inline-flex min-h-11 cursor-pointer items-center border border-washi/40 px-4 py-2 text-xs font-bold tracking-[0.16em] text-paper-white uppercase transition-colors hover:border-vermilion hover:bg-vermilion"
+          class="btn-ofuda inline-flex min-h-11 cursor-pointer items-center gap-2 border border-washi/45 bg-sumi px-4 py-2 text-xs font-bold tracking-[0.16em] text-paper-white uppercase [--btn-hover-bg:var(--color-vermilion)] [--btn-hover-ink:var(--color-paper-white)]"
         >
-          {ui.gallery.nextLabel}
+          <span>{ui.gallery.nextLabel.replace(' →', '')}</span>
+          <span class="sr-only"> ({ui.gallery.nextAria})</span>
+          <span data-btn-icon="right" aria-hidden="true">→</span>
         </button>
       </div>
     </div>
@@ -76,7 +79,7 @@ const galleryItems = await Promise.all(
       <div data-carousel-viewport class="overflow-hidden">
         <div data-carousel-container class="flex touch-pan-y -ml-5">
           {galleryItems.map((scene) => (
-            <article class="flex min-w-0 shrink-0 basis-[85%] pl-5 sm:basis-[62%] lg:basis-[46%]">
+            <article class="flex min-w-0 shrink-0 basis-full pl-5 sm:basis-[62%] lg:basis-[46%]">
               <button
                 type="button"
                 data-open-lightbox
@@ -87,13 +90,14 @@ const galleryItems = await Promise.all(
                 data-lightbox-kanji={scene.kanji}
                 data-lightbox-tag={scene.actTag}
                 data-lightbox-caption={scene.caption}
-                class="group flex h-full w-full cursor-pointer flex-col border border-washi/20 bg-washi/5 p-3 text-left transition-colors hover:border-lantern"
+                class="card-plate group flex h-full w-full cursor-pointer flex-col border border-washi/25 bg-washi/5 p-3 text-left"
               >
                 <div class="overflow-hidden bg-sumi">
-                  <Picture
+                  <Image
                     src={scene.image}
-                    formats={['webp']}
-                    widths={[480, 768, 1080]}
+                    format="webp"
+                    widths={[380, 600, 840]}
+                    quality={68}
                     sizes="(max-width: 639px) 84vw, (max-width: 1023px) 60vw, 44vw"
                     alt={scene.alt}
                     width={scene.image.width}
@@ -110,16 +114,25 @@ const galleryItems = await Promise.all(
                     <p class="text-[11px] font-bold tracking-[0.2em] text-lantern uppercase">
                       {scene.actTag}
                     </p>
-                    <h3 class="mt-1 font-display text-2xl tracking-wide text-paper-white uppercase">
+                    <h3 class="mt-1 font-display text-2xl leading-[1.06] tracking-wide text-paper-white uppercase">
                       {scene.title}
                     </h3>
-                    <p class="mt-1.5 line-clamp-2 text-xs leading-relaxed text-washi/75">
+                    <p class="mt-1.5 text-xs leading-relaxed text-washi/80">
                       {scene.caption}
                     </p>
                   </div>
-                  <span lang="ja" class="shrink-0 font-serif text-sm font-bold text-vermilion">
-                    {scene.kanji}
-                  </span>
+                  <div class="flex shrink-0 items-center gap-2 text-lantern">
+                    <span lang="ja" class="font-serif text-sm font-bold">
+                      {scene.kanji}
+                    </span>
+                    <span
+                      data-btn-icon="diag"
+                      aria-hidden="true"
+                      class="inline-block text-xs font-bold transition-transform duration-200"
+                    >
+                      ↗
+                    </span>
+                  </div>
                 </div>
               </button>
             </article>

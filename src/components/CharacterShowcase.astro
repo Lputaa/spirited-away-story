@@ -1,5 +1,5 @@
 ---
-import { Picture, getImage } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
 import { getStoryContent, type Locale } from '../data/story';
 
 interface Props {
@@ -14,7 +14,8 @@ const characterItems = await Promise.all(
     const lightboxImg = await getImage({
       src: char.image,
       format: 'webp',
-      width: 1400,
+      width: 1360,
+      quality: 78,
     });
     return { ...char, lightboxSrc: lightboxImg.src };
   })
@@ -24,25 +25,25 @@ const characterItems = await Promise.all(
 <section
   id="characters"
   aria-labelledby="characters-heading"
-  class="relative bg-washi-texture py-24 text-sumi md:py-36"
+  class="relative scroll-mt-24 bg-washi-texture py-24 text-sumi md:py-36"
 >
   <div class="mx-auto max-w-[1440px] px-5 md:px-10">
     <!-- Asymmetric Section Header -->
     <div class="grid grid-cols-1 items-end gap-6 border-b-2 border-sumi pb-8 md:grid-cols-12">
       <div class="md:col-span-7">
-        <p lang="ja" class="font-serif text-sm font-bold tracking-[0.26em] text-vermilion">
+        <p lang="ja" class="font-serif text-sm font-bold tracking-[0.26em] text-vermilion-ink">
           {ui.characters.eyebrow}
         </p>
         <h2
           id="characters-heading"
           data-reveal
-          class="mt-2 font-display text-[clamp(2.6rem,6vw,5.4rem)] leading-[0.9] tracking-tight uppercase"
+          class="mt-2 font-display text-[clamp(2.5rem,6vw,5.4rem)] leading-[1.06] tracking-tight uppercase md:leading-[0.92]"
         >
           {ui.characters.heading}
         </h2>
       </div>
       <div class="md:col-span-5">
-        <p class="text-sm leading-relaxed text-sumi/80 md:text-base">
+        <p class="text-sm leading-relaxed text-sumi/85 md:text-base">
           {ui.characters.intro}
         </p>
       </div>
@@ -69,7 +70,7 @@ const characterItems = await Promise.all(
         return (
           <article class="grid grid-cols-1 items-center gap-8 md:grid-cols-12 md:gap-10">
             <div data-parallax class={imageCol}>
-              <!-- Unclipped focusable button wrapper so focus outline is never clipped -->
+              <!-- Unclipped focusable button wrapper + unclipped filter drop-shadow -->
               <button
                 type="button"
                 data-open-lightbox
@@ -79,38 +80,45 @@ const characterItems = await Promise.all(
                 data-lightbox-kanji={char.kanji}
                 data-lightbox-tag={`${ui.characters.tagPrefix} ${char.number}`}
                 data-lightbox-caption={char.loreNote}
+                aria-label={`${ui.characters.openLabel}: ${char.name}`}
                 class="group block w-full cursor-pointer text-left"
               >
-                <div class={`overflow-hidden border-2 border-sumi bg-sumi shadow-[10px_10px_0_0_#e84418] transition-transform duration-300 group-hover:-translate-y-1 ${char.clipClass}`}>
-                  <Picture
-                    src={char.image}
-                    formats={['webp']}
-                    widths={[480, 800, 1200]}
-                    sizes="(max-width: 767px) 92vw, 48vw"
-                    alt={char.alt}
-                    width={char.image.width}
-                    height={char.image.height}
-                    loading="lazy"
-                    decoding="async"
-                    class="aspect-[16/10] w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
+                <div class="char-frame-wrap">
+                  <div class={`overflow-hidden border-2 border-sumi bg-sumi ${char.clipClass}`}>
+                    <Image
+                      src={char.image}
+                      format="webp"
+                      widths={[420, 720, 960]}
+                      quality={70}
+                      sizes="(max-width: 767px) 92vw, 48vw"
+                      alt={char.alt}
+                      width={char.image.width}
+                      height={char.image.height}
+                      loading="lazy"
+                      decoding="async"
+                      class="aspect-[16/10] w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                  </div>
                 </div>
-                <span class="mt-3 inline-flex min-h-10 items-center gap-2 border border-sumi/30 bg-paper-white/90 px-3.5 py-2 text-xs font-bold tracking-[0.18em] text-sumi uppercase shadow-[3px_3px_0_0_#111111] transition-colors group-hover:border-vermilion group-hover:bg-vermilion group-hover:text-paper-white">
-                  <span>{ui.characters.openLabel}</span>
-                  <span aria-hidden="true" class="transition-transform group-hover:translate-x-1">→</span>
-                </span>
               </button>
             </div>
 
             <div data-reveal class={copyCol}>
-              <div class="flex items-baseline gap-3">
-                <span class="font-display text-4xl text-vermilion">{char.number}</span>
-                <span lang="ja" class="font-serif text-base font-bold tracking-[0.2em] text-sumi/75">
+              <div class="flex items-center gap-3">
+                <span class="font-display text-4xl text-vermilion-ink">{char.number}</span>
+                <span lang="ja" class="font-serif text-base font-bold tracking-[0.2em] text-sumi/80">
                   {char.kanji}
+                </span>
+                <span
+                  lang="ja"
+                  aria-hidden="true"
+                  class="ml-auto inline-flex items-center border-2 border-vermilion-ink px-2 py-0.5 font-serif text-[11px] font-bold tracking-[0.2em] text-vermilion-ink"
+                >
+                  油屋名簿
                 </span>
               </div>
 
-              <h3 class="mt-2 font-display text-4xl leading-none tracking-tight text-sumi uppercase md:text-5xl">
+              <h3 class="mt-2 font-display text-4xl leading-[1.06] tracking-tight text-sumi uppercase md:text-5xl md:leading-[0.94]">
                 {char.name}
               </h3>
 
@@ -122,7 +130,7 @@ const characterItems = await Promise.all(
                 {char.description}
               </p>
 
-              <p class="mt-4 border-l-2 border-vermilion pl-4 text-sm leading-relaxed text-sumi/75 italic">
+              <p class="mt-4 border-l-2 border-vermilion pl-4 text-sm leading-relaxed text-sumi/80 italic">
                 {char.loreNote}
               </p>
             </div>

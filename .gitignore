@@ -12,3 +12,7 @@ npm-debug.log*
 .env
 .env.*
 .DS_Store
+
+# qa & showcase media
+.shots/
+demo-spirited-away.mp4
