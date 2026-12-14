@@ -1,8 +1,8 @@
 # Aburaya Chronicle — *Spirited Away* Interactive Storyteller
 
-Proyek studi eksplorasi **creative web storytelling** bertema *Spirited Away (千と千尋の神隠し)* menggunakan aset *still frame* resmi dari **Studio Ghibli**, dibangun dengan arsitektur modern yang terinspirasi dari [gran-burger.com](https://gran-burger.com).
+Proyek studi eksplorasi **creative web storytelling** bertema *Spirited Away (千と千尋の神隠し)* menggunakan aset *still frame* resmi dari **Studio Ghibli**
 
-## Tech Stack (Setara `gran-burger.com`)
+## Tech Stack 
 
 | Lapisan | Teknologi | Peran di Proyek |
 | :--- | :--- | :--- |
